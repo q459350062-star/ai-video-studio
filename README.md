@@ -1,26 +1,34 @@
 # AI Video Studio
 
-独立的多风格 AI 视频创作平台前端。适配 iPhone Safari 与桌面浏览器。
+独立的 iPhone Safari 友好型 AI 视频换脸工作台。
 
-## 当前功能
-- 创作工作台：视频上传与本地预览、人物参考图、提示词、分辨率和画面比例设置。
-- 模板中心：人物换脸、AI 换装、街舞动作、F1 赛车、搞笑整活、电影感、科幻特效分类与搜索。
-- 我的素材：当前浏览器会话内素材预览。
-- 任务管理：创建任务记录并展示当前引擎状态。
+## 当前实现
+- 本地选择视频并预览。
+- MediaPipe 在浏览器端抽帧识别人脸候选。
+- 上传人物参考照片。
+- 通过官方 `@gradio/client` 调用 Hugging Face FaceSwapAll Space 的公开视频换脸 API。
+- 显示云端排队/处理状态、预览输出并打开视频保存。
+- AI 推理在第三方 Space 执行，不在 Render 静态站本机执行。
+
+## 限制
+- 当前接入的是人脸替换，不包含整身换装、动作迁移或自建 GPU 推理。
+- 第三方 Space 可能休眠、排队、限额或停止服务；免费不等于无限可用。
+- 视频和照片会上传到第三方 Hugging Face Space。请仅处理获得授权的素材。
+- 识别候选的人脸排序与第三方模型内部人脸索引可能不完全一致；复杂多脸视频需检查结果。
+- iPhone Safari 的“下载”可能先打开视频，随后通过分享菜单选择“存储视频”。
 
 ## 本地开发
 ```bash
 npm install
 npm run dev
-``
+```
 
-## 构建
+## 构建与测试
 ```bash
 npm run build
-``
-
-## 重要说明
-当前版本是可交互的前端工作流，不会假装已经完成 AI 推理。真实换脸、换装、动作保持和视频渲染需要后端 API、GPU 推理资源、模型许可审查与 FFmpeg 任务处理。后续建议采用 FastAPI + Redis 队列 + FFmpeg，并按可用性接入开源视频模型；免费云端 GPU 不保证持续可用或无限时长。
+npx playwright install --with-deps webkit
+npm run test:e2e
+```
 
 ## 部署
-Render Static Site：Build Command `npm ci && npm run build`，Publish Directory `dist`。
+Render Static Site：Build Command `npm install && npm run build`，Publish Directory `dist`。
