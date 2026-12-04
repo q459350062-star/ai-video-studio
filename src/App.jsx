@@ -215,7 +215,7 @@ export default function App(){
    <div className="engine-embed-wrap">
     <div className="engine-embed-head"><b>Wan2.2 Animate 在线工作区</b><small>第三方页面嵌入 · 上传后素材会发送给 Hugging Face Space</small></div>
     <iframe className="engine-embed" title="Wan2.2 Animate Character Swap" src="https://alexnasa-wan2-2-animate-zerogpu.hf.space/?__theme=dark" loading="lazy" referrerPolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen/>
-    <p className="disclaimer">如果内嵌窗口无法加载，请使用上方“单独打开主试用引擎”。本站本地识别的人脸和照片不会自动传给第三方；请在工作区重新上传并选择目标人物。先选 Character Swap、Low Res、2 秒；多人视频请打开 Advanced Masking，在目标人物身上点选包含区域，并对不需要替换的人物点选排除区域。</p>
+    <p className="disclaimer">如果内嵌窗口无法加载，请使用上方“单独打开主试用引擎”。本站本地识别的人脸和照片不会自动传给第三方；请在工作区重新上传并选择目标人物。替换照片建议用清晰全身照，人物大小和体态尽量接近原视频。若目标人物从第 5 秒后才出现，先用 iPhone「照片」编辑功能把包含目标人物的片段裁成约 2 秒，并让该人物出现在片段开头。进入工作区后选 Character Swap、Low Res、2 秒；多人视频请打开 Advanced Masking，在目标人物身上点选包含区域，并对不需要替换的人物点选排除区域。</p>
    </div>
   </section>
   <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
