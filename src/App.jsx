@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Client,handle_file} from '@gradio/client';
+import {Client,handle_file as handleFile} from '@gradio/client';
 import {FaceDetector,FilesetResolver} from '@mediapipe/tasks-vision';
 import {FACE_SPACE,FACE_SPACE_URL,WAN_SPACE,WAN_SPACE_URL,findVideoEndpoint,findVideoUrl,buildFaceSwapPayload,buildWanPayload} from './gradio-adapter.js';
 import {Upload,UserRound,ImagePlus,Download,LoaderCircle,RefreshCw,CheckCircle2,Video,ShieldCheck} from 'lucide-react';
@@ -37,7 +37,7 @@ function seekVideo(video,seconds){
 export default function App(){
  const videoInput=useRef(null),photoInput=useRef(null),videoEl=useRef(null);
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0),[photo,setPhoto]=useState(null);
- const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('Wan2.2 模式无需识别人脸；切换 FaceSwapAll 后自动扫描');
+ const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后自动识别人脸，识别结果可点选');
  const [generating,setGenerating]=useState(false),[jobMessage,setJobMessage]=useState('等待开始'),[result,setResult]=useState(null),[error,setError]=useState('');
  const [engine,setEngine]=useState('wan');
  useEffect(()=>()=>{if(video?.url)URL.revokeObjectURL(video.url);},[video?.url]);
@@ -45,7 +45,7 @@ export default function App(){
  const selectVideo=f=>{
   if(!f)return;
   if(!f.type.startsWith('video/')){setError('请选择视频文件');return;}
-  setVideo({file:f,url:URL.createObjectURL(f)});setFaces([]);setChosen(0);setPhoto(null);setResult(null);setError('');setScanMessage(engine==='wan'?'Wan2.2 模式无需识别人脸':'视频已上传，准备识别人脸…');
+  setVideo({file:f,url:URL.createObjectURL(f)});setFaces([]);setChosen(0);setPhoto(null);setResult(null);setError('');setScanMessage('视频已上传，准备自动识别人脸…');
  };
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanning)return;
@@ -132,13 +132,13 @@ export default function App(){
    <div className="engine-library-note">提示：只有通过真实 API 提交、取得生成文件并完成播放/分辨率检查的模型，才会标记为“已接入”。免费额度不代表无限量或持续可用。</div>
   </section>
   <section className="step"><div className="stephead"><b><i>1</i> 上传原视频</b><small>MP4 / MOV</small></div>
-   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择原视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline preload="metadata" onLoadedMetadata={()=>{if(engine==='face')scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setPhoto(null);setResult(null);setScanMessage('上传视频后自动识别人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
+   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择原视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline preload="metadata" onLoadedMetadata={()=>scan()}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setPhoto(null);setResult(null);setScanMessage('上传视频后自动识别人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
    <input ref={videoInput} hidden type="file" accept="video/mp4,video/quicktime,video/*" onChange={e=>selectVideo(e.target.files?.[0])}/>
   </section>
-  <section className="step"><div className="stephead"><b><i>2</i> {engine==='wan'?'可选：本地识别人脸':'自动识别人脸'}</b><small>{faces.length?faces.length+' 个候选':''}</small></div>
+  <section className="step"><div className="stephead"><b><i>2</i> 自动识别人脸并选择目标</b><small>{faces.length?faces.length+' 个候选':''}</small></div>
    <div className="scanstate">{scanning?<><LoaderCircle className="spin"/> {scanMessage}</>:<><UserRound/> {scanMessage}</>}</div>
    {faces.length>0&&<div className="facegrid">{faces.map((f,i)=><button key={i} className={'face '+(chosen===i?'selected':'')} onClick={()=>setChosen(i)}><img src={f.url} alt={'人物候选 '+(i+1)}/><span>{chosen===i?'已选择':'人物 '+(i+1)}</span></button>)}</div>}
-   {engine==='face'&&video&&!scanning&&<button className="rescan" onClick={scan}><RefreshCw size={14}/> 重新识别</button>}
+   {video&&!scanning&&<button className="rescan" onClick={scan}><RefreshCw size={14}/> 重新识别</button>}
   </section>
   <section className="step"><div className="stephead"><b><i>3</i> 上传替换照片</b><small>JPG / PNG</small></div>
    <input ref={photoInput} hidden type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={e=>selectPhoto(e.target.files?.[0])}/>
@@ -147,7 +147,7 @@ export default function App(){
   <section className="step engine-picker">
    <div className="stephead"><b><i>4</i> 选择 AI 引擎</b><small>按生成目标选择</small></div>
    <div className="engine-picker-options">
-    <button type="button" className={engine==='wan'?'active':''} onClick={()=>{setEngine('wan');setResult(null);setError('');setScanMessage('Wan2.2 模式无需识别人脸');}}>Wan2.2 全身人物替换</button>
+    <button type="button" className={engine==='wan'?'active':''} onClick={()=>{setEngine('wan');setResult(null);setError('');setScanMessage(faces.length?'识别完成，请选择要替换的人脸':'视频已上传，正在识别人脸…');}}>Wan2.2 全身人物替换</button>
     <button type="button" className={engine==='face'?'active':''} onClick={()=>{setEngine('face');setResult(null);setError('');if(video&&videoEl.current?.readyState>=1)scan();}}>FaceSwapAll 人脸替换</button>
    </div>
    <p className="engine-picker-note">{engine==='wan'?'Wan2.2 使用原视频动作和参考人物照片进行角色替换；免费 Space 目前提供 Low Res / Medium Res，默认处理前 2 秒，不是 1080P。':'FaceSwapAll 只替换视频中的脸部；需要先完成人脸识别并选择目标脸。'}</p>
