@@ -8,7 +8,7 @@ test('mobile free local workflow does not request paid API credentials', async (
   await expect(page.getByText('识别人脸并选择')).toBeVisible();
   await expect(page.getByText(/免费本地模式/)).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
-  await expect(page.getByText('导出免费制作素材')).toBeVisible();
+  await expect(page.locator('.stephead').filter({hasText:'导出免费制作素材'})).toBeVisible();
   await expect(page.getByRole('button', { name: /导出免费制作素材包/ })).toBeDisabled();
   await expect(page.locator('#replacement-photo-input')).toHaveAttribute('accept', /image/);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
