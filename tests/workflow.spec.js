@@ -3,11 +3,29 @@ import { test, expect } from '@playwright/test';
 test('mobile face scanner only shows video upload and face selection', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /识别视频中的所有人脸/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /从原视频到人物替换/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /点击上传视频/ })).toBeVisible();
   await expect(page.getByText('识别人脸并选择')).toBeVisible();
   await expect(page.getByText(/不上传云端/)).toBeVisible();
-  await expect(page.getByText(/开始生成视频|Wan2.2|FaceSwapAll|上传替换照片/)).toHaveCount(0);
+  await expect(page.getByText('添加替换人物照片')).toBeVisible();
+  await expect(page.getByText('生成替换视频')).toBeVisible();
+  await expect(page.getByRole('button', { name: /检查素材并生成视频/ })).toBeDisabled();
+  await expect(page.locator('#replacement-photo-input')).toHaveAttribute('accept', /image/);
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test('four-step workflow shows replacement photo and generation gates', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByText('上传原视频')).toBeVisible();
+  await expect(page.getByText('识别人脸并选择目标人物')).toBeVisible();
+  await expect(page.getByText('添加替换人物照片')).toBeVisible();
+  await expect(page.getByText('生成替换视频')).toBeVisible();
+  await expect(page.getByText(/生成引擎尚未连接/)).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth
