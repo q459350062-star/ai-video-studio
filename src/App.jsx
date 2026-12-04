@@ -141,10 +141,6 @@ export default function App(){
    }
    const unique=clusterDetections(found,20,.075);setFaces(unique);setChosen(0);
    setScanMessage(unique.length?'识别完成，共找到 '+unique.length+' 个不同位置的人脸':'没有识别到清晰人脸，请换一段人物正面清晰的视频');
-
-   }
-   const unique=clusterDetections(found,12,.09);setFaces(unique);setChosen(0);
-   setScanMessage(unique.length?'识别完成，共找到 '+unique.length+' 个不同位置的人脸':'没有识别到清晰人脸，请换一段人物正面清晰的视频');
   }catch(e){setError('人脸识别失败（'+stage+'）：'+errorDetail(e));setScanMessage('识别失败，可以点击重新识别');}
   finally{
    try{v.muted=false;await seekVideo(v,Math.min(previousTime,Math.max(0,(v.duration||1)-.05)));}catch{}
