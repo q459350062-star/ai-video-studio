@@ -32,3 +32,16 @@ npm run test:e2e
 
 ## 部署
 Render Static Site：Build Command `npm install && npm run build`，Publish Directory `dist`。
+
+
+## 免费 AI 引擎中心（网站内入口）
+网站提供 Wan2.2 Animate、OpenJutsu、Hugging Face Spaces、Kaggle GPU 的免费/开源模型入口，并保留 FaceSwapAll 作为当前已接入的人脸替换引擎。
+
+**重要状态说明**：Wan2.2 Animate 当前标记为“待接入验证”，OpenJutsu 是需要 GPU 环境部署的开源工作流；Hugging Face Spaces/Kaggle 的免费额度受配额、排队、休眠和会话限制。它们尚未被宣称为网站内可直接调用的生成 API。只有完成真实 API 提交、生成文件回传、播放和分辨率检查后，才会升级为“已接入”。
+
+引擎入口：
+- Wan2.2 Animate: https://huggingface.co/alexnasa/Wan2.2-Animate-ZEROGPU
+- OpenJutsu: https://github.com/D3voz/openjutsu
+- Hugging Face Spaces: https://huggingface.co/spaces
+- Kaggle GPU: https://www.kaggle.com/code
+- FaceSwapAll: https://huggingface.co/spaces/dearPonie8/FaceSwapAll
