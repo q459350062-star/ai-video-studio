@@ -51,4 +51,19 @@ assert.deepEqual(wanArgs.slice(0, 5), [
   { uploaded: 'input.mp4' }, 2, { uploaded: 'person.jpg' }, 'Character Swap', 'Low Res'
 ]);
 assert.deepEqual(wanArgs[5], { selections: {}, active_frame: 0, cur_label_val: 1 });
+
+const liveWanArgs = buildWanPayload({
+  parameters: [
+    { component: 'video', label: 'Input Video' },
+    { component: 'slider', label: 'Max Duration', type: 'number' },
+    { component: 'image', label: 'Ref Image' },
+    { component: 'radioanimated', label: 'parameter_18', type: 'string' },
+    { component: 'radioanimated', label: 'parameter_7', type: 'string' },
+    { component: 'state' }
+  ]
+}, { video, photo, handleFile });
+assert.deepEqual(liveWanArgs.slice(0, 5), [
+  { uploaded: 'input.mp4' }, 2, { uploaded: 'person.jpg' }, 'Character Swap', 'Low Res'
+]);
+assert.deepEqual(liveWanArgs[5], { selections: {}, active_frame: 0, cur_label_val: 1 });
 console.log('PASS: Gradio adapter endpoint, payload and video URL tests.');
