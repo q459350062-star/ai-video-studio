@@ -61,7 +61,7 @@ export default function App(){
  const videoInput=useRef(null),videoEl=useRef(null),scanLock=useRef(false);
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0);
  const photoInput=useRef(null);
- const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState('');
+ const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState(''),[exporting,setExporting]=useState(false);
  const [generationJob,setGenerationJob]=useState(null),[resultUrl,setResultUrl]=useState('');
  const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后从第 5 秒开始扫描人脸');
  const [error,setError]=useState('');
@@ -83,14 +83,15 @@ export default function App(){
  const exportFreePackage=async()=>{
   if(!video||!faces.length||!faces[chosen]||!replacement||scanning)return;
   try{
-   setGenerationMessage('正在整理本地素材包…');
+   setExporting(true);setGenerationMessage('正在整理本地素材包…');
    const imageData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('无法读取替换人物照片'));reader.readAsDataURL(replacement.file);});
    const selected=faces[chosen];
    const payload={format:'AI Video Studio Free Preparation Package',version:1,createdAt:new Date().toISOString(),note:'This is a local preparation package, not a generated or face-swapped video. No media was uploaded to a server.',sourceVideo:{name:video.file.name,type:video.file.type,size:video.file.size,durationSeconds:videoEl.current?.duration||null},faceScan:{startsAtSeconds:5,selectedFace:{index:chosen+1,timeSeconds:selected.time,normalizedCenter:{x:selected.cx,y:selected.cy},cropDataUrl:selected.url},candidates:faces.map((face,index)=>({index:index+1,timeSeconds:face.time,normalizedCenter:{x:face.cx,y:face.cy},cropDataUrl:face.url}))},replacementImage:{name:replacement.file.name,type:replacement.file.type,dataUrl:imageData},suggestedPrompt:'Replace only the selected person with the person in the replacement image. Preserve the original video motion, timing, body movement, framing and audio. Keep all other people unchanged. The selected face location is an approximate visual hint, not a guaranteed identity lock.',privacy:'The original video remains on this device. This JSON includes face crops and the replacement photo; store and share it carefully.'};
    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
    link.href=url;link.download='ai-video-studio-free-package.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-   setGenerationMessage('免费素材包已生成并下载。它包含人脸候选、所选人物位置、替换照片和提示词，不是最终换脸视频。原视频没有上传。');
+   setGenerationMessage('已触发 Safari 下载。请在浏览器下载列表确认 ai-video-studio-free-package.json；这是素材包，不是成片。');
   }catch(error){setGenerationMessage('素材包导出失败：'+errorDetail(error));}
+  finally{setExporting(false);}
  };
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanLock.current)return;
@@ -198,9 +199,9 @@ export default function App(){
   <section className="step">
    <div className="stephead"><b><i>4</i> 导出免费制作素材</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
    <div className="enginehint"><AlertTriangle size={15}/><span>当前采用零成本本地模式：视频、人脸检测和照片预览都在 iPhone 浏览器中处理，不需要服务器或 API Key。此模式可以导出制作素材包，但不能在本网站内完成 AI 换脸视频生成。Kling / Seedance 云端生成通常需要付费额度。</span></div>
-   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={exportFreePackage}><Clapperboard size={17}/> 导出免费制作素材包</button>
+   <button className="generate" disabled={!video||!faces.length||!replacement||scanning||exporting} onClick={exportFreePackage}><Clapperboard size={17}/> 导出免费制作素材包</button>
    <p className="disclaimer">导出的 JSON 包含人脸截图和替换照片，请妥善保管。原视频不会上传。素材包不是成片，也不会伪造生成进度。</p>
-   {generationMessage&&<div className="error" role="status">{generationMessage}</div>}
+   {generationMessage&&<div className={generationMessage.startsWith('素材包导出失败')?'error':'export-status'} role="status">{generationMessage}</div>}
   </section>
   <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
  </main>;
