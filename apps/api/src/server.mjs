@@ -4,6 +4,7 @@ import { issueSession, verifySession } from './auth.mjs';
 import { getPool, ensureSchema } from './db.mjs';
 import { checkStorage } from './storage.mjs';
 import { beginUpload, createJob, getJob } from './jobs.mjs';
+import { startWorker } from './worker.mjs';
 
 const port = Number(process.env.PORT || 8787);
 const host = process.env.HOST || '0.0.0.0';
