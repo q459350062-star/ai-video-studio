@@ -17,7 +17,7 @@ async function claimJob() {
       ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
     )
     UPDATE studio_jobs j SET status=CASE WHEN j.provider_task_id IS NULL THEN 'submitting' ELSE j.status END,
-      locked_at=NOW(), attempts=j.attempts+1, updated_at=NOW()
+      locked_at=NOW(), attempts=j.attempts + CASE WHEN j.provider_task_id IS NULL THEN 1 ELSE 0 END, updated_at=NOW()
     FROM candidate WHERE j.id=candidate.id
     RETURNING j.*
   `);
@@ -44,17 +44,17 @@ async function processJob(job) {
       if (!status.videoUrl) throw new Error('Provider marked the task successful but returned no video URL');
       const key = 'studio/results/' + randomUUID() + '.mp4';
       await saveRemoteResult(status.videoUrl,key);
-      await db.query('UPDATE studio_jobs SET status=$2,output_key=$3,error_code=NULL,error_message=NULL,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,'succeeded',key]);
+      await db.query('UPDATE studio_jobs SET status=$2,output_key=$3,error_code=NULL,error_message=NULL,error_count=0,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,'succeeded',key]);
     } else if (terminal.has(state)) {
       await db.query('UPDATE studio_jobs SET status=$2,error_code=$3,error_message=$4,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,state,'PROVIDER_TASK_FAILED',String(status.message || 'Provider task failed').slice(0,1000)]);
     } else {
-      await db.query('UPDATE studio_jobs SET status=$2,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,state]);
+      await db.query('UPDATE studio_jobs SET status=$2,error_count=0,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,state]);
     }
   } catch (error) {
-    const failed = job.attempts >= 3;
-    await db.query('UPDATE studio_jobs SET status=$2,error_code=$3,error_message=$4,updated_at=NOW(),locked_at=NULL WHERE id=$1', [
+    const failed = job.provider_task_id ? (Number(job.error_count || 0) + 1 >= 8) : job.attempts >= 3;
+    await db.query('UPDATE studio_jobs SET status=$2,error_code=$3,error_message=$4,error_count=CASE WHEN $5 THEN error_count+1 ELSE error_count END,updated_at=NOW(),locked_at=NULL WHERE id=$1', [
       job.id, failed ? 'failed' : (job.provider_task_id ? 'processing' : 'queued'),
-      error.code || 'WORKER_ERROR', String(error.message || error).slice(0,1000)
+      error.code || 'WORKER_ERROR', String(error.message || error).slice(0,1000), Boolean(job.provider_task_id)
     ]);
     process.stderr.write('Job ' + job.id + ': ' + String(error.message || error) + '\n');
   }
