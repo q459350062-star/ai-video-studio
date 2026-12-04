@@ -40,4 +40,6 @@ test('local MediaPipe WASM and model assets are served and valid in WebKit', asy
   });
   expect(result).toHaveLength(5);
   expect(result.filter(x => x.name.endsWith('.wasm'))).toHaveLength(2);
+  const detections = await page.evaluate(() => window.__faceDetectorSelfTest());
+  expect(detections).toBe(0);
 });
