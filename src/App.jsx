@@ -135,7 +135,7 @@ export default function App(){
      const cropSide=Math.min(side,canvas.width-sx,canvas.height-sy);
      const out=document.createElement('canvas');out.width=180;out.height=180;
      out.getContext('2d').drawImage(canvas,sx,sy,cropSide,cropSide,0,0,180,180);
-     found.push({url:out.toDataURL('image/jpeg',.88),time:sec,score,area:b.width*b.height,cx:(b.originX+b.width/2)/canvas.width,cy:(b.originY+b.height/2)/canvas.height});
+     found.push({url:out.toDataURL('image/jpeg',.88),time:sec,score,area:b.width*b.height,faceWidth:b.width/canvas.width,faceHeight:b.height/canvas.height,cx:(b.originX+b.width/2)/canvas.width,cy:(b.originY+b.height/2)/canvas.height});
     }
     setScanMessage('正在识别视频画面… '+Math.round((i+1)/samples*100)+'%');
    }
