@@ -1,0 +1,91 @@
+name: Submit Hugging Face community GPU grant request
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/request-hf-community-grant.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  publish-space-and-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade huggingface_hub
+
+      - name: Publish public static project Space and submit grant discussion
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, tempfile
+          from pathlib import Path
+          from huggingface_hub import HfApi
+
+          token = os.environ["HF_TOKEN"]
+          repo_id = "ios78987/ai-video-studio-community"
+          api = HfApi(token=token)
+
+          api.create_repo(
+              repo_id=repo_id,
+              repo_type="space",
+              space_sdk="static",
+              private=False,
+              exist_ok=True,
+          )
+
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              (root / "README.md").write_text("""---
+          title: AI Video Studio Community Demo
+          emoji: 🎬
+          colorFrom: blue
+          colorTo: purple
+          sdk: static
+          pinned: false
+          ---
+          # AI Video Studio Community Demo
+
+          Public hobbyist project. The current prototype provides browser-based video face detection and lets users inspect candidate faces locally. It does **not** yet perform AI face replacement or export a generated MP4. This Space is a transparent project page while GPU support is being requested.
+          """, encoding="utf-8")
+              (root / "index.html").write_text("""<!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Video Studio</title>
+          <style>body{font:16px system-ui;max-width:760px;margin:48px auto;padding:0 20px;line-height:1.6;color:#18212f}a{color:#2459c4} .note{padding:16px;border:1px solid #ccd4e0;border-radius:12px}</style></head>
+          <body><h1>🎬 AI Video Studio</h1>
+          <p>An open hobbyist project exploring accessible, browser-friendly AI video editing.</p>
+          <div class="note"><strong>Current status:</strong> The prototype supports local browser-based face detection and candidate selection. AI person replacement, motion preservation, lip-sync processing, and MP4 generation are not connected yet. No fake output is presented as a finished video.</div>
+          <h2>Project source</h2><p><a href="https://github.com/q459350062-star/ai-video-studio">View the open-source project on GitHub</a></p>
+          <p>GPU support is being requested so the project can be developed and evaluated as a public community demo.</p></body></html>
+          """, encoding="utf-8")
+              api.upload_folder(
+                  repo_id=repo_id,
+                  repo_type="space",
+                  folder_path=tmp,
+                  commit_message="Publish transparent public project demo",
+              )
+
+          title = "Apply for a GPU community grant: Personal project"
+          description = """Hello Hugging Face team,
+
+          **Description of the app:** AI Video Studio is an open hobbyist project exploring an accessible video-editing workflow. Its current public prototype performs browser-based face detection and lets users inspect candidate faces locally. The longer-term goal is to investigate consent-based AI character replacement while preserving source motion and audio timing, with a real MP4 export. The current prototype does not yet perform AI replacement or generate finished videos, and this application does not claim otherwise.
+
+          **Justification:** This is intended as a public, non-commercial community demo and learning project. GPU acceleration is needed to evaluate suitable open models and develop a reproducible inference pipeline. I cannot cover dedicated GPU hardware costs and would appreciate consideration for a suitable community GPU grant. I am happy to provide further details and keep the implementation and limitations transparent.
+
+          Project: https://huggingface.co/spaces/ios78987/ai-video-studio-community
+          Source: https://github.com/q459350062-star/ai-video-studio
+
+          Thank you for considering this request.
+          """
+          discussion = api.create_discussion(
+              repo_id=repo_id,
+              repo_type="space",
+              title=title,
+              description=description,
+          )
+          print("Public project Space:", f"https://huggingface.co/spaces/{repo_id}")
+          print("Grant discussion number:", discussion.num)
+          print("Grant discussion URL:", f"https://huggingface.co/spaces/{repo_id}/discussions/{discussion.num}")
+          PY
