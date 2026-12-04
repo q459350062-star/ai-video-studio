@@ -43,12 +43,13 @@ CI 在 WebKit 中实际初始化 MediaPipe FaceDetector、执行空白画布推�
 
 ### API foundation (early implementation)
 
-An isolated Node.js API package now exists at `apps/api` with:
-- `GET /health/live` — process liveness.
-- `GET /health/ready` — reports missing database/queue dependencies as not ready.
-- `GET /v1/providers` — capability registry; Kling and Seedance remain `not_configured` until real credentials and provider validation are supplied.
+An isolated Node.js API package exists at `apps/api` with:
+- `GET /health/live` and `GET /health/ready` — liveness and honest dependency readiness.
+- `GET /v1/providers` — provider capability/configuration status without exposing secrets.
+- Server-side request adapters for Kling Motion Control 3.0 and BytePlus ModelArk Seedance reference-to-video, including async task query/response normalization.
+- Mocked contract tests for provider request bodies, task queries, missing credentials, HTTPS-only media URLs, and task ID validation.
 
-Run locally with `cd apps/api && npm start`. These endpoints are a tested foundation only: project persistence, authentication, uploads, job queue, media workers, and provider submissions are not implemented yet. Root CI runs API smoke tests alongside face utility tests.
+Run locally with `cd apps/api && npm start`. The provider adapters are not yet exposed as public generation routes. Authentication, signed media uploads/object storage, persistent project/job records, queue workers, result download/storage, and real account validation remain to be implemented. The UI lets you select either engine but will not claim to submit a task until this pipeline is deployed. See [provider setup and limitations](docs/PROVIDERS.md). Root CI runs API and provider contract tests alongside face utility tests.
 
 ## 四步人物替换工作流
 1. 上传原视频并在本机浏览器中扫描人脸。
