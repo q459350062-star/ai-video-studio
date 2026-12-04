@@ -24,3 +24,12 @@ export function formatFaceTime(seconds) {
   const safe = Math.max(0, Math.floor(seconds || 0));
   return Math.floor(safe / 60) + ':' + String(safe % 60).padStart(2, '0');
 }
+export function getFaceScanTimes(duration, interval = 1.5, start = 5, limit = 60) {
+  const total = Number(duration);
+  if (!Number.isFinite(total) || total <= start || interval <= 0 || limit <= 0) return [];
+  const times = [];
+  for (let time = start; time < total - 0.05 && times.length < limit; time += interval) {
+    times.push(Number(time.toFixed(3)));
+  }
+  return times;
+}
