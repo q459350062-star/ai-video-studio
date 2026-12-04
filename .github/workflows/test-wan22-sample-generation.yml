@@ -41,7 +41,7 @@ jobs:
           image = hf_hub_download(repo_id=space, repo_type="space", filename="examples/amber.png", token=token)
           print("Using only the Space author's public demo assets; authenticated quota request.")
           print("Connecting to live public Gradio endpoint /animate_scene.")
-          client = Client(space, hf_token=token, verbose=True)
+          client = Client(space, token=token, verbose=True)
           result = client.predict(
               handle_file(video),
               2,
