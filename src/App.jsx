@@ -205,8 +205,8 @@ export default function App(){
   </section>
   <section className="step">
    <div className="stephead"><b><i>5</i> 在线 AI 人物替换（免费体验入口）</b><small>第三方服务 · 非本站引擎</small></div>
-   <p className="disclaimer">已筛选出可尝试的 Wan2.2 Animate 人物替换演示。它比单纯换脸更接近“换整个人并保留动作”。点击后会离开本站；你需要在第三方页面重新上传原视频和替换照片。上传前请确认素材有授权，并接受第三方处理及其隐私政策。</p>
-   <div className="enginehint"><AlertTriangle size={15}/><span>建议先用 2 秒短片测试。免费额度、排队和服务状态由第三方控制，不保证一直可用；部分演示使用运营者的云 API，不等于官方无限免费。本站不会自动把你的视频发送给这些网站。</span></div>
+   <p className="disclaimer">已筛选出可尝试的 Wan2.2 Animate 人物替换演示。它比单纯换脸更接近“换整个人并保留动作”。点击后会离开本站；你需要在第三方页面重新上传原视频和替换照片。本站选中的人脸不会自动同步过去。上传前请确认素材有授权，并接受第三方处理及其隐私政策。</p>
+   <div className="enginehint"><AlertTriangle size={15}/><span>推荐测试流程：①先准备 2 秒短视频；②打开主入口，上传原视频和替换人物照片；③选择 Character Swap（人物替换），在遮罩/高级选择中点击要替换的人物；④先选 Low Res 生成并检查结果。免费额度、排队和服务状态由第三方控制，不保证一直可用；本站不会自动上传你的素材。</span></div>
    <a className="generate" href="https://huggingface.co/spaces/alexnasa/Wan2.2-Animate-ZEROGPU" target="_blank" rel="noreferrer">打开 Wan2.2 Animate 主试用入口 ↗</a>
    <a className="rescan" href="https://huggingface.co/spaces/IA7Cast/Wan2.2-Animate" target="_blank" rel="noreferrer">备用入口：IA7Cast Wan2.2 Animate ↗</a>
    <a className="rescan" href="https://huggingface.co/spaces/tddandroid/Wan2.2-Animate" target="_blank" rel="noreferrer">备用入口：tddandroid Wan2.2 Animate ↗</a>
