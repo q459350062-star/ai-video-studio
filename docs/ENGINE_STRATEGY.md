@@ -57,3 +57,13 @@ When free community grant or other legitimate compute becomes available:
 - Output is a real MP4, not JSON renamed to .mp4.
 - FFprobe and an actual iPhone Safari playback test pass.
 - Provider cost/quota, upload destination, retention, and failure states are disclosed.
+
+## Verified public demo shortlist
+
+Checked on 2026-12-04:
+
+- **Primary trial — alexnasa/Wan2.2-Animate-ZEROGPU:** Space page reported “Running on Zero”. Its app source loads Wan2.2-Animate-14B, provides Character Swap / Pose Retarget, and includes SAM2 point-based masking so the user can mark the intended subject. The interface offers low-resolution short clips; start with 2 seconds. The app extracts and remuxes source audio, but every output still needs playback and sync validation.
+- **Alternative — IA7Cast/Wan2.2-Animate:** Space page reported “Running”. Its source uploads media to OSS and submits tasks to Alibaba DashScope using the Space operator's API key. This is a community convenience endpoint, not a guaranteed free or unlimited official API.
+- **Alternative — tddandroid/Wan2.2-Animate:** Space page reported “Running”. Its source also uploads the image/video to OSS and calls the operator-configured DashScope API. Treat it as a fallback only; do not assume the visitor receives unlimited free generation.
+
+A Space showing “Running” confirms the app is hosted, not that a specific generation request will succeed or that its operator quota is available. Recheck status and the current app's own notices before uploading.
