@@ -23,7 +23,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade gradio_client huggingface_hub
-      - name: Generate a 2-second public sample (no user media, no token)
+      - name: Generate a 2-second public sample (public demo assets; authenticate with repository secret)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
           import json, os, subprocess
@@ -31,12 +33,15 @@ jobs:
           from huggingface_hub import hf_hub_download
           from gradio_client import Client, handle_file
 
+          token = os.environ.get("HF_TOKEN")
+          if not token:
+              raise RuntimeError("HF_TOKEN repository secret is missing; refusing anonymous ZeroGPU inference.")
           space = "alexnasa/Wan2.2-Animate-ZEROGPU"
-          video = hf_hub_download(repo_id=space, repo_type="space", filename="examples/okay.mp4")
-          image = hf_hub_download(repo_id=space, repo_type="space", filename="examples/amber.png")
-          print("Using only the Space author's public demo assets.")
+          video = hf_hub_download(repo_id=space, repo_type="space", filename="examples/okay.mp4", token=token)
+          image = hf_hub_download(repo_id=space, repo_type="space", filename="examples/amber.png", token=token)
+          print("Using only the Space author's public demo assets; authenticated quota request.")
           print("Connecting to live public Gradio endpoint /animate_scene.")
-          client = Client(space, verbose=True)
+          client = Client(space, hf_token=token, verbose=True)
           result = client.predict(
               handle_file(video),
               2,
