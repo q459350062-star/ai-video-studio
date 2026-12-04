@@ -62,7 +62,7 @@ export default function App(){
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0);
  const photoInput=useRef(null);
  const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState('');
- const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后自动扫描画面中的人脸');
+ const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后从第 5 秒开始扫描人脸');
  const [error,setError]=useState('');
  useEffect(()=>()=>{if(video?.url)URL.revokeObjectURL(video.url);},[video?.url]);
  useEffect(()=>()=>{if(replacement?.url)URL.revokeObjectURL(replacement.url);},[replacement?.url]);
@@ -70,7 +70,7 @@ export default function App(){
   if(!file)return;
   if(!file.type.startsWith('video/')){setError('请选择视频文件');return;}
   setVideo({file,url:URL.createObjectURL(file)});setFaces([]);setChosen(0);setReplacement(null);setGenerationMessage('');setError('');
-  setScanMessage('视频已上传，正在准备识别…');
+  setScanMessage('视频已上传，将从第 5 秒开始识别…');
  };
  const selectReplacement=file=>{
   if(!file)return;
@@ -167,7 +167,7 @@ export default function App(){
   <section className="intro"><span>AI VIDEO WORKFLOW</span><h1>从原视频到<em>人物替换</em></h1><p>上传原视频、选择目标人物、添加替换照片，再进入生成步骤。当前素材仅在本机预览；生成引擎接入后才能提交生成任务。</p></section>
   <section className="step">
    <div className="stephead"><b><i>1</i> 上传原视频</b><small>MP4 / MOV</small></div>
-   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline muted preload="auto" onLoadedData={()=>{if(!scanLock.current)scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setReplacement(null);setGenerationMessage('');setError('');setScanMessage('上传视频后自动扫描画面中的人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
+   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline muted preload="auto" onLoadedData={()=>{if(!scanLock.current)scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setReplacement(null);setGenerationMessage('');setError('');setScanMessage('上传视频后从第 5 秒开始扫描人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
    <input ref={videoInput} hidden type="file" accept="video/mp4,video/quicktime,video/*" onChange={e=>selectVideo(e.target.files?.[0])}/>
   </section>
   <section className="step">
