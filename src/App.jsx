@@ -140,7 +140,12 @@ export default function App(){
      const label=(p.label||'').toLowerCase();
      return /destination|target/.test(label)?targetFace:1;
     }
-    if(/checkbox/.test(d))return p.parameter_default??false;
+    if(/checkbox/.test(d)){
+     const label=(p.label||'').toLowerCase();
+     if(label.includes('add audio from original video'))return true;
+     if(label.includes('delete video_frames'))return true;
+     return p.parameter_default??false;
+    }
     if(p.parameter_default!==undefined)return p.parameter_default;
     throw new Error('引擎接口包含暂不支持的输入项：'+(p.label||p.component||'未知参数'));
    });
