@@ -21,7 +21,7 @@ test('mobile face scanner only shows video upload and face selection', async ({ 
 test('four-step workflow shows replacement photo and generation gates', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByText('上传原视频')).toBeVisible();
+  await expect(page.locator('.stephead').filter({hasText:'上传原视频'})).toBeVisible();
   await expect(page.getByText('识别人脸并选择')).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
   await expect(page.getByText('生成替换视频')).toBeVisible();
