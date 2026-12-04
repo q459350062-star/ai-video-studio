@@ -39,9 +39,16 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/health/ready') {
-    const missing = ['DATABASE_URL', 'REDIS_URL'].filter(key => !process.env[key]);
-    if (missing.length) return send(res, 503, { status: 'not_ready', missingDependencies: missing });
-    return send(res, 200, { status: 'ready' });
+    const dependencies = ['DATABASE_URL', 'REDIS_URL'];
+    const missing = dependencies.filter(key => !process.env[key]);
+    const configuredButUnverified = dependencies.filter(key => process.env[key]);
+    // Until real DB/Redis connection probes exist, never report readiness
+    // merely because environment variables are present.
+    return send(res, 503, {
+      status: 'not_ready',
+      missingDependencies: missing,
+      configuredButUnverified
+    });
   }
 
   if (req.method === 'GET' && url.pathname === '/v1/providers') {
@@ -55,5 +62,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  process.stdout.write(`AI Video Studio API listening on ${host}:${port}\n`);
+  process.stdout.write(`AI Video Studio API listening on ${host}:${port}\\n`);
 });
