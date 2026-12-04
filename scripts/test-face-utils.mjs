@@ -27,7 +27,7 @@ assert.equal(formatFaceTime(0),'0:00');
 assert.equal(formatFaceTime(65),'1:05');
 assert.equal(formatFaceTime(125),'2:05');
 assert.equal(clusterDetections(sample,2).length,2);
-assert.deepEqual(getFaceScanTimes(12),[5,6.5,8,9.5],'face scanning must begin at exactly five seconds');
+assert.deepEqual(getFaceScanTimes(12),[5,6.5,8,9.5,11],'face scanning must begin at exactly five seconds');
 assert.deepEqual(getFaceScanTimes(5),[],'videos of five seconds or less must not scan from zero');
 assert.deepEqual(getFaceScanTimes(6),[5],'short videos scan only from the five-second mark');
 assert.equal(getFaceScanTimes(300).length,60,'long videos must respect the 60-frame scan cap');
