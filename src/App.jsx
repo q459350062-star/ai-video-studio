@@ -61,7 +61,7 @@ export default function App(){
  const videoInput=useRef(null),videoEl=useRef(null),scanLock=useRef(false);
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0);
  const photoInput=useRef(null);
- const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState(''),[exporting,setExporting]=useState(false);
+ const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState('');
  const [generationJob,setGenerationJob]=useState(null),[resultUrl,setResultUrl]=useState('');
  const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后从第 5 秒开始扫描人脸');
  const [error,setError]=useState('');
@@ -80,19 +80,7 @@ export default function App(){
   if(file.size>10*1024*1024){setError('替换照片不能超过 10 MB');return;}
   setReplacement({file,url:URL.createObjectURL(file)});setGenerationMessage('');setError('');
  };
- const exportFreePackage=async()=>{
-  if(!video||!faces.length||!faces[chosen]||!replacement||scanning)return;
-  try{
-   setExporting(true);setGenerationMessage('正在整理本地素材包…');
-   const imageData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('无法读取替换人物照片'));reader.readAsDataURL(replacement.file);});
-   const selected=faces[chosen];
-   const payload={format:'AI Video Studio Free Preparation Package',version:1,createdAt:new Date().toISOString(),note:'This is a local preparation package, not a generated or face-swapped video. No media was uploaded to a server.',sourceVideo:{name:video.file.name,type:video.file.type,size:video.file.size,durationSeconds:videoEl.current?.duration||null},faceScan:{startsAtSeconds:5,selectedFace:{index:chosen+1,timeSeconds:selected.time,normalizedCenter:{x:selected.cx,y:selected.cy},cropDataUrl:selected.url},candidates:faces.map((face,index)=>({index:index+1,timeSeconds:face.time,normalizedCenter:{x:face.cx,y:face.cy},cropDataUrl:face.url}))},replacementImage:{name:replacement.file.name,type:replacement.file.type,dataUrl:imageData},suggestedPrompt:'Replace only the selected person with the person in the replacement image. Preserve the original video motion, timing, body movement, framing and audio. Keep all other people unchanged. The selected face location is an approximate visual hint, not a guaranteed identity lock.',privacy:'The original video remains on this device. This JSON includes face crops and the replacement photo; store and share it carefully.'};
-   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-   link.href=url;link.download='ai-video-studio-free-package.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-   setGenerationMessage('已触发 Safari 下载。请在浏览器下载列表确认 ai-video-studio-free-package.json；这是素材包，不是成片。');
-  }catch(error){setGenerationMessage('素材包导出失败：'+errorDetail(error));}
-  finally{setExporting(false);}
- };
+
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanLock.current)return;
   scanLock.current=true;setScanning(true);setFaces([]);setError('');setScanMessage('正在加载本地人脸识别组件…');
@@ -174,8 +162,8 @@ export default function App(){
   }
  };
  return <main className="app face-only">
-  <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>视频分析 · 人物选择 · 免费素材准备</small></div><span className="quality">四步工作流</span></header>
-  <section className="intro"><span>AI VIDEO WORKFLOW</span><h1>从原视频到<em>人物替换</em></h1><p>上传原视频、选择目标人物、添加替换照片，再进入生成步骤。免费本地模式：识别人脸、选择人物、准备替换素材并导出素材包；不上传视频、不产生服务器费用。</p></section>
+  <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>视频分析 · 人物选择 · MP4 生成入口</small></div><span className="quality">四步工作流</span></header>
+  <section className="intro"><span>AI VIDEO WORKFLOW</span><h1>从原视频到<em>人物替换</em></h1><p>上传原视频、选择目标人物、添加替换照片，再进入生成步骤。本地识别人脸与选择人物；真实视频生成由独立 AI 引擎执行。</p></section>
   <section className="step">
    <div className="stephead"><b><i>1</i> 上传原视频</b><small>MP4 / MOV</small></div>
    {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline muted preload="auto" onLoadedData={()=>{if(!scanLock.current)scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setReplacement(null);setGenerationMessage('');setError('');setScanMessage('上传视频后从第 5 秒开始扫描人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
@@ -197,11 +185,10 @@ export default function App(){
    <p className="disclaimer">请使用你本人或已获得授权的人物照片。照片当前仅在本机预览，尚未上传至生成服务。</p>
   </section>
   <section className="step">
-   <div className="stephead"><b><i>4</i> 导出免费制作素材</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
-   <div className="enginehint"><AlertTriangle size={15}/><span>当前采用零成本本地模式：视频、人脸检测和照片预览都在 iPhone 浏览器中处理，不需要服务器或 API Key。此模式可以导出制作素材包，但不能在本网站内完成 AI 换脸视频生成。Kling / Seedance 云端生成通常需要付费额度。</span></div>
-   <button className="generate" disabled={!video||!faces.length||!replacement||scanning||exporting} onClick={exportFreePackage}><Clapperboard size={17}/> 导出免费制作素材包</button>
-   <p className="disclaimer">导出的 JSON 包含人脸截图和替换照片，请妥善保管。原视频不会上传。素材包不是成片，也不会伪造生成进度。</p>
-   {generationMessage&&<div className={generationMessage.startsWith('素材包导出失败')?'error':'export-status'} role="status">{generationMessage}</div>}
+   <div className="stephead"><b><i>4</i> 生成并获取 MP4 成片</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
+   <div className="enginehint"><AlertTriangle size={15}/><span>本地人脸识别已完成，但本站目前没有可直接调用且已验证的免费生成后端。因此这里不会再下载 JSON 冒充成片。要生成真正的 MP4，需要进入 Wan2.2 Animate 第三方引擎，重新上传原视频和替换照片，并在引擎内导出 MP4。</span></div>
+   <a className={`generate ${(!video||!faces.length||!replacement||scanning)?'disabled':''}`} href="https://huggingface.co/spaces/alexnasa/Wan2.2-Animate-ZEROGPU" target="_blank" rel="noreferrer" aria-disabled={!video||!faces.length||!replacement||scanning} onClick={e=>{if(!video||!faces.length||!replacement||scanning)e.preventDefault();}}><Clapperboard size={17}/> 前往 AI 引擎生成 MP4</a>
+   <p className="disclaimer">第三方引擎会接收你重新上传的视频和照片；请先确认隐私与素材授权。只有引擎实际生成并提供视频文件后，才算 MP4 成片。免费额度和排队状态由第三方决定。</p>
   </section>
   <section className="step">
    <div className="stephead"><b><i>5</i> 在线 AI 人物替换（免费体验入口）</b><small>第三方服务 · 非本站引擎</small></div>
