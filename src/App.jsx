@@ -27,6 +27,7 @@ async function fetchChecked(url,minBytes){
  if(bytes.byteLength<minBytes)throw new Error('资源文件不完整：'+url+'（'+bytes.byteLength+' 字节）');
  return bytes;
 }
+if(import.meta.env.DEV)window.__faceDetectorSelfTest=async()=>{const d=await detector();const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;return d.detect(canvas).detections.length;};
 async function detector(){
  if(!detectorTask){
   detectorTask=(async()=>{
