@@ -5,12 +5,12 @@ import { createKlingMotionControlTask, getKlingMotionControlTask } from './provi
 import { createSeedanceReferenceTask, getSeedanceTask } from './providers/seedance.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const terminal = new Set(['succeeded','failed','cancelled']);
-const normalized = value => ({ submitted:'submitted',queued:'submitted',processing:'processing',running:'processing',succeeded:'succeeded',completed:'succeeded',failed:'failed',cancelled:'cancelled' })[String(value || '').toLowerCase()] || 'processing';
+const terminal = new Set(['succeeded','failed','cancelled','expired']);
+const normalized = value => ({ submitted:'submitted',queued:'submitted',processing:'processing',running:'processing',succeeded:'succeeded',completed:'succeeded',failed:'failed',cancelled:'cancelled',expired:'failed' })[String(value || '').toLowerCase()] || 'processing';
 
 async function claimJob() {
   const db = getPool();
-  await db.query(\"UPDATE studio_jobs SET status='failed',error_code='SUBMISSION_UNKNOWN',error_message='Worker stopped during provider submission; automatic resubmission is blocked to prevent duplicate charges',updated_at=NOW() WHERE status='submitting' AND updated_at < NOW() - INTERVAL '10 minutes'\");
+  await db.query(`UPDATE studio_jobs SET status='failed',error_code='SUBMISSION_UNKNOWN',error_message='Worker stopped during provider submission; automatic resubmission is blocked to prevent duplicate paid requests',updated_at=NOW() WHERE status='submitting' AND updated_at < NOW() - INTERVAL '10 minutes'`);
   const result = await db.query(`
     WITH candidate AS (
       SELECT id FROM studio_jobs
