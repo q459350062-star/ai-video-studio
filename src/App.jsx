@@ -94,24 +94,54 @@ export default function App(){
    if(!Number.isFinite(duration)||duration<=0||!v.videoWidth||!v.videoHeight)throw new Error('无法读取视频时长或画面尺寸');
    stage='扫描视频画面';
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-   if(!ctx)throw new Error('浏览器无法创建 Canvas 画布');
-   canvas.width=Math.min(960,v.videoWidth);canvas.height=Math.max(1,Math.round(canvas.width*v.videoHeight/v.videoWidth));
+   const tile=document.createElement('canvas'),tileCtx=tile.getContext('2d');
+   if(!ctx||!tileCtx)throw new Error('浏览器无法创建 Canvas 画布');
+   // Keep the full frame at higher resolution, then magnify overlapping regions
+   // when the wide shot returns fewer than three faces.
+   const scale=Math.min(1,1440/v.videoWidth);
+   canvas.width=Math.max(1,Math.round(v.videoWidth*scale));canvas.height=Math.max(1,Math.round(v.videoHeight*scale));
    const samples=Math.min(60,Math.max(1,Math.ceil(duration/1.5))),found=[];
    for(let i=0;i<samples;i++){
     stage='读取视频第 '+(i+1)+'/'+samples+' 帧';
     const sec=samples===1?Math.min(.15,duration*.5):Math.min(duration-.05,Math.max(.05,duration*i/samples));
     await seekVideo(v,Math.max(0,sec));ctx.drawImage(v,0,0,canvas.width,canvas.height);
-    const detections=d.detect(canvas).detections||[];
-    for(const item of detections){
-     const b=item.boundingBox;if(!b||b.width*b.height<canvas.width*canvas.height*.002)continue;
+    const frameDetections=d.detect(canvas).detections||[];
+    const boxes=[];
+    const addDetections=(detections,region,sourceW,sourceH)=>{
+     const sx=region.width/sourceW,sy=region.height/sourceH;
+     for(const item of detections){
+      const b=item.boundingBox;if(!b)continue;
+      const mapped={originX:region.x+b.originX*sx,originY:region.y+b.originY*sy,width:b.width*sx,height:b.height*sy};
+      if(mapped.width*mapped.height<canvas.width*canvas.height*.0008)continue;
+      boxes.push({b:mapped,score:item.categories?.[0]?.score||0});
+     }
+    };
+    addDetections(frameDetections,{x:0,y:0,width:canvas.width,height:canvas.height},canvas.width,canvas.height);
+    if(frameDetections.length<3){
+     const rw=Math.round(canvas.width*.68),rh=Math.round(canvas.height*.68);
+     const xs=[0,Math.max(0,canvas.width-rw)],ys=[0,Math.max(0,canvas.height-rh)];
+     for(const y of [...new Set(ys)])for(const x of [...new Set(xs)]){
+      const targetW=Math.min(960,rw),targetH=Math.max(1,Math.round(targetW*rh/rw));
+      tile.width=targetW;tile.height=targetH;
+      tileCtx.drawImage(canvas,x,y,rw,rh,0,0,targetW,targetH);
+      const detections=d.detect(tile).detections||[];
+      addDetections(detections,{x,y,width:rw,height:rh},targetW,targetH);
+     }
+    }
+    for(const {b,score} of boxes){
      const pad=Math.max(b.width,b.height)*.22,x=Math.max(0,b.originX-pad),y=Math.max(0,b.originY-pad);
      const w=Math.min(canvas.width-x,b.width+pad*2),h=Math.min(canvas.height-y,b.height+pad*2);
      const side=Math.max(w,h),sx=Math.max(0,Math.min(canvas.width-side,x-(side-w)/2)),sy=Math.max(0,Math.min(canvas.height-side,y-(side-h)/2));
+     const cropSide=Math.min(side,canvas.width-sx,canvas.height-sy);
      const out=document.createElement('canvas');out.width=180;out.height=180;
-     out.getContext('2d').drawImage(canvas,sx,sy,Math.min(side,canvas.width-sx),Math.min(side,canvas.height-sy),0,0,180,180);
-     found.push({url:out.toDataURL('image/jpeg',.88),time:sec,score:item.categories?.[0]?.score||0,area:b.width*b.height,cx:(b.originX+b.width/2)/canvas.width,cy:(b.originY+b.height/2)/canvas.height});
+     out.getContext('2d').drawImage(canvas,sx,sy,cropSide,cropSide,0,0,180,180);
+     found.push({url:out.toDataURL('image/jpeg',.88),time:sec,score,area:b.width*b.height,cx:(b.originX+b.width/2)/canvas.width,cy:(b.originY+b.height/2)/canvas.height});
     }
     setScanMessage('正在识别视频画面… '+Math.round((i+1)/samples*100)+'%');
+   }
+   const unique=clusterDetections(found,20,.075);setFaces(unique);setChosen(0);
+   setScanMessage(unique.length?'识别完成，共找到 '+unique.length+' 个不同位置的人脸':'没有识别到清晰人脸，请换一段人物正面清晰的视频');
+
    }
    const unique=clusterDetections(found,12,.09);setFaces(unique);setChosen(0);
    setScanMessage(unique.length?'识别完成，共找到 '+unique.length+' 个不同位置的人脸':'没有识别到清晰人脸，请换一段人物正面清晰的视频');
