@@ -1,6 +1,8 @@
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
+import { Readable, Transform } from 'node:stream';
+import { Upload } from '@aws-sdk/lib-storage';
 
 let client;
 function config() {
@@ -38,13 +40,29 @@ export async function saveRemoteResult(url, key) {
   if (resultUrl.protocol !== 'https:' || !allowed.some(suffix => host.endsWith(suffix))) throw new Error('Provider result URL host is not on the approved HTTPS allowlist');
   const response = await fetch(resultUrl, { signal: AbortSignal.timeout(120000) });
   if (!response.ok) throw new Error('Provider result download failed with HTTP ' + response.status);
+  if (!response.body) throw new Error('Provider result response has no body');
   const declaredSize = Number(response.headers.get('content-length') || 0);
-  if (declaredSize > 300 * 1024 * 1024) throw new Error('Provider result exceeds the 300 MB storage safety limit');
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > 300 * 1024 * 1024) throw new Error('Provider result file size is invalid');
+  const limit = 300 * 1024 * 1024;
+  if (declaredSize > limit) throw new Error('Provider result exceeds the 300 MB storage safety limit');
+  let total = 0;
+  const limiter = new Transform({
+    transform(chunk, encoding, callback) {
+      total += chunk.length;
+      if (total > limit) callback(new Error('Provider result exceeds the 300 MB storage safety limit'));
+      else callback(null, chunk);
+    }
+  });
   const contentType = response.headers.get('content-type') || 'video/mp4';
-  await getS3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }));
-  return { bytes: bytes.length, contentType };
+  const body = Readable.fromWeb(response.body).pipe(limiter);
+  await new Upload({
+    client:getS3(),
+    params:{ Bucket:bucket, Key:key, Body:body, ContentType:contentType },
+    queueSize:2,
+    partSize:8*1024*1024,
+    leavePartsOnError:false
+  }).done();
+  if (!total) throw new Error('Provider returned an empty video file');
+  return { bytes:total, contentType };
 }
 export async function checkStorage() {
   const { bucket } = config();
