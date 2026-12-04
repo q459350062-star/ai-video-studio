@@ -31,9 +31,12 @@ async function processJob(job) {
     if (!job.provider_task_id) {
       const videoUrl = await createDownloadUrl(job.source_key);
       const imageUrl = await createDownloadUrl(job.image_key);
+      const target = job.options.targetFace;
+      const targetNote = target ? ' Target only the person whose face is near normalized frame position x=' + target.x.toFixed(3) + ', y=' + target.y.toFixed(3) + ' at approximately ' + target.time.toFixed(2) + ' seconds; keep other people unchanged. This is a visual hint, not a guaranteed subject ID lock.' : '';
+      const prompt = job.prompt + targetNote;
       const result = job.provider === 'kling-motion'
-        ? await createKlingMotionControlTask({ videoUrl, imageUrl, prompt:job.prompt, resolution:job.options.resolution, characterOrientation:job.options.characterOrientation, audio:job.options.audio, externalTaskId:job.id })
-        : await createSeedanceReferenceTask({ videoUrl, imageUrl, prompt:job.prompt, model:job.options.model });
+        ? await createKlingMotionControlTask({ videoUrl, imageUrl, prompt, resolution:job.options.resolution, characterOrientation:job.options.characterOrientation, audio:job.options.audio, externalTaskId:job.id })
+        : await createSeedanceReferenceTask({ videoUrl, imageUrl, prompt, model:job.options.model });
       await db.query('UPDATE studio_jobs SET provider_task_id=$2,status=$3,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,result.providerTaskId,normalized(result.status)]);
       return;
     }
