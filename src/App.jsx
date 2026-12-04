@@ -1,37 +1,85 @@
-import React,{useMemo,useRef,useState} from 'react';
-import {WandSparkles,Clapperboard,LayoutGrid,FolderOpen,Settings2,Search,Upload,Play,Plus,Clock3,Film,Image as ImageIcon,Download,ChevronRight,Sparkles,SlidersHorizontal,CheckCircle2,LoaderCircle,Menu,X,Video,Trash2,ArrowUpRight,Layers3,UserRound,Shirt,AudioLines} from 'lucide-react';
+import React,{useRef,useState} from 'react';
+import {FaceDetector,FilesetResolver} from '@mediapipe/tasks-vision';
+import {Upload,UserRound,ImagePlus,WandSparkles,Download,LoaderCircle,RefreshCw,CheckCircle2,Video} from 'lucide-react';
 
-const categories=['全部模板','人物换脸','AI换装','街舞动作','F1赛车','搞笑整活','电影感','科幻特效'];
-const templates=[
-{id:1,title:'街头舞者',tag:'街舞动作',desc:'保留原舞蹈节奏与肢体动作，替换人物形象',tone:'pink',icon:'✦',duration:'15–30 秒',quality:'1080P'},
-{id:2,title:'F1 赛车大片',tag:'F1赛车',desc:'赛车镜头、速度线与电影级动态调色',tone:'red',icon:'🏁',duration:'10–20 秒',quality:'1080P'},
-{id:3,title:'主角换脸',tag:'人物换脸',desc:'将参考人物形象迁移到原视频主体',tone:'violet',icon:'◉',duration:'10–30 秒',quality:'1080P'},
-{id:4,title:'未来机能穿搭',tag:'AI换装',desc:'替换服装风格，尽量保留姿态与镜头运动',tone:'cyan',icon:'◇',duration:'10–25 秒',quality:'1080P'},
-{id:5,title:'喜剧反转',tag:'搞笑整活',desc:'夸张视觉效果与节奏点，制作趣味短片',tone:'yellow',icon:'☺',duration:'8–20 秒',quality:'1080P'},
-{id:6,title:'电影预告片',tag:'电影感',desc:'电影色彩、景深氛围与预告片式剪辑',tone:'blue',icon:'▣',duration:'15–45 秒',quality:'1080P'},
-{id:7,title:'赛博朋克城市',tag:'科幻特效',desc:'霓虹光效、未来城市与科幻氛围',tone:'green',icon:'⌁',duration:'10–30 秒',quality:'1080P'},
-{id:8,title:'时尚大片换装',tag:'AI换装',desc:'时装造型迁移，适合人物展示与短视频',tone:'orange',icon:'✧',duration:'10–30 秒',quality:'1080P'}
-];
-function App(){
- const [tab,setTab]=useState('创作工作台'),[category,setCategory]=useState('全部模板'),[query,setQuery]=useState(''),[selected,setSelected]=useState(templates[0]),[source,setSource]=useState(null),[reference,setReference]=useState(null),[prompt,setPrompt]=useState('保持原视频人物动作、镜头运动和节奏。替换人物外观与服装，画面自然连贯。'),[quality,setQuality]=useState('1080P'),[ratio,setRatio]=useState('原比例'),[tasks,setTasks]=useState([]),[mobileMenu,setMobileMenu]=useState(false);
- const videoRef=useRef(),imageRef=useRef();
- const filtered=useMemo(()=>templates.filter(t=>(category==='全部模板'||t.tag===category)&& (t.title+t.desc+t.tag).toLowerCase().includes(query.toLowerCase())),[category,query]);
- const pick=(file,setter)=>{if(file)setter({file,url:URL.createObjectURL(file),name:file.name});};
- const start=()=>{if(!source){alert('请先上传一段原始视频');return;}const task={id:Date.now(),name:selected.title+' · '+source.name,status:'等待 AI 引擎接入',time:new Date().toLocaleString(),preview:source.url};setTasks(v=>[task,...v]);setTab('任务管理');};
- const nav=[['创作工作台',WandSparkles],['模板中心',LayoutGrid],['我的素材',FolderOpen],['任务管理',Clapperboard]];
- return <div className="app-shell">
-  <aside className={'sidebar '+(mobileMenu?'open':'')}><div className="brand"><div className="brand-mark"><WandSparkles size={21}/></div><div><b>AI VIDEO STUDIO</b><small>CREATIVE LAB · BETA</small></div><button className="mobile-close" onClick={()=>setMobileMenu(false)}><X/></button></div><div className="workspace-label">工作空间</div>{nav.map(([n,Icon])=><button key={n} className={'nav-item '+(tab===n?'active':'')} onClick={()=>{setTab(n);setMobileMenu(false)}}><Icon size={18}/><span>{n}</span>{n==='任务管理'&&tasks.length>0&&<em>{tasks.length}</em>}</button>)}<div className="sidebar-bottom"><div className="plan-card"><div className="plan-icon"><Sparkles size={17}/></div><b>免费创作模式</b><p>开源引擎优先 · 1080P 工作流</p><span>模型接入准备中</span></div><div className="profile"><div className="avatar">AI</div><div><b>创作者</b><small>个人工作空间</small></div><Settings2 size={17}/></div></div></aside>
-  <main className="main"><header className="topbar"><button className="menu-btn" onClick={()=>setMobileMenu(true)}><Menu/></button><div className="crumb">工作空间 <ChevronRight size={14}/> <b>{tab}</b></div><div className="top-actions"><span className="status-dot"></span><span className="status-text">系统就绪</span><button className="help-btn" onClick={()=>setTab('使用说明')}>使用说明 <ArrowUpRight size={14}/></button></div></header>
-  {tab==='创作工作台'&&<div className="content"><section className="hero"><div><div className="eyebrow"><span></span> AI VIDEO CREATION PLATFORM</div><h1>让每个创意，<i>变成影像。</i></h1><p>上传视频，选择创作风格，打造属于你的 AI 视觉作品。</p><div className="hero-pills"><span><Sparkles size={14}/> 多风格模板</span><span><Video size={14}/> 人物与动作工作流</span><span><Clapperboard size={14}/> 1080P 输出目标</span></div></div><div className="hero-art"><div className="orb orb-a"></div><div className="orb orb-b"></div><div className="hero-frame"><div className="frame-top"><span>CREATIVE / 001</span><span>AI LAB</span></div><div className="frame-center"><WandSparkles size={46}/><b>CREATE<br/>WITHOUT LIMITS</b></div><div className="frame-bottom"><span>IDEA → VIDEO</span><span>● LIVE WORKSPACE</span></div></div></div></section>
-  <div className="section-heading"><div><span className="kicker">START CREATING</span><h2>创作工作台</h2><p>从一个模板开始，构建你的下一条视频。</p></div><button className="text-link" onClick={()=>setTab('模板中心')}>浏览全部模板 <ChevronRight size={16}/></button></div>
-  <div className="studio-grid"><section className="panel upload-panel"><div className="panel-title"><div><span className="step">01</span><b>上传原始视频</b></div><span className="subtle">MP4 / MOV / WEBM</span></div><input ref={videoRef} type="file" accept="video/*" hidden onChange={e=>pick(e.target.files?.[0],setSource)}/>{source?<div className="uploaded-preview"><video src={source.url} controls playsInline/><div className="file-meta"><Film size={16}/><span>{source.name}</span><button onClick={()=>setSource(null)}><Trash2 size={15}/></button></div></div>:<button className="dropzone" onClick={()=>videoRef.current?.click()}><div className="upload-icon"><Upload size={22}/></div><b>点击上传视频</b><span>也可以从 iPhone 相册中选择</span><small>建议 5–60 秒 · 清晰正面人物效果更佳</small></button>}<div className="panel-title reference-title"><div><span className="step">02</span><b>人物参考图 <small>（可选）</small></b></div><span className="subtle">JPG / PNG / WEBP</span></div><input ref={imageRef} type="file" accept="image/*" hidden onChange={e=>pick(e.target.files?.[0],setReference)}/>{reference?<div className="reference-file"><img src={reference.url}/><span>{reference.name}</span><button onClick={()=>setReference(null)}><X size={15}/></button></div>:<button className="reference-drop" onClick={()=>imageRef.current?.click()}><ImageIcon size={18}/><span>上传目标人物照片，用于人物形象参考</span><Plus size={17}/></button>}<div className="hint"><UserRound size={14}/> 请仅上传你有权使用的人物照片和视频。</div></section>
-  <section className="panel settings-panel"><div className="panel-title"><div><span className="step">03</span><b>选择创作风格</b></div><button className="mini-link" onClick={()=>setTab('模板中心')}>更多模板 <ChevronRight size={14}/></button></div><div className="selected-template"><div className={'template-thumb '+selected.tone}><span>{selected.icon}</span><small>{selected.tag}</small></div><div className="selected-info"><b>{selected.title}</b><p>{selected.desc}</p><span><Clock3 size={12}/> {selected.duration} <i>·</i> {selected.quality}</span></div></div><label className="field-label">创作提示词</label><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} rows="3" placeholder="描述你希望生成的视频效果…"/><div className="option-row"><div><label className="field-label">输出分辨率</label><div className="segmented">{['720P','1080P'].map(v=><button key={v} className={quality===v?'chosen':''} onClick={()=>setQuality(v)}>{v}</button>)}</div></div><div><label className="field-label">画面比例</label><select value={ratio} onChange={e=>setRatio(e.target.value)}><option>原比例</option><option>9:16 竖屏</option><option>16:9 横屏</option><option>1:1 方形</option></select></div></div><button className="generate-btn" onClick={start}><WandSparkles size={18}/> 创建生成任务 <span>→</span></button><div className="engine-note"><span className="warning-dot"></span> 当前为工作流预览版：AI 推理引擎尚未接入，不会伪造生成结果。</div></section></div>
-  <div className="section-heading template-heading"><div><span className="kicker">EXPLORE STYLES</span><h2>热门创作模板</h2></div><button className="text-link" onClick={()=>setTab('模板中心')}>进入模板中心 <ChevronRight size={16}/></button></div><div className="template-grid">{templates.slice(0,4).map(t=><button key={t.id} className="template-card" onClick={()=>setSelected(t)}><div className={'template-art '+t.tone}><span>{t.icon}</span><small>AI STYLE / {String(t.id).padStart(2,'0')}</small><div className="art-glow"></div></div><div className="template-card-info"><div><b>{t.title}</b><span>{t.tag}</span></div><ChevronRight size={17}/></div></button>)}</div>
-  </div>}
-  {tab==='模板中心'&&<div className="content"><div className="page-title"><span className="kicker">TEMPLATE LIBRARY</span><h1>模板中心</h1><p>探索不同视觉风格，选择模板后即可带入创作工作台。</p></div><div className="library-tools"><div className="searchbox"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索模板、风格…"/></div><div className="filter-label"><SlidersHorizontal size={16}/> 风格筛选</div></div><div className="category-list">{categories.map(c=><button key={c} className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div><div className="library-grid">{filtered.map(t=><button className="library-card" key={t.id} onClick={()=>{setSelected(t);setTab('创作工作台')}}><div className={'library-art '+t.tone}><span>{t.icon}</span><small>{t.tag}</small><div className="play-overlay"><Play size={21} fill="currentColor"/></div></div><div className="library-info"><b>{t.title}</b><p>{t.desc}</p><div><span>{t.duration}</span><span>{t.quality}</span></div></div></button>)}</div>{filtered.length===0&&<div className="empty-state">没有找到匹配的模板，试试其他关键词。</div>}</div>}
-  {tab==='我的素材'&&<div className="content"><div className="page-title"><span className="kicker">MY ASSETS</span><h1>我的素材</h1><p>本次浏览器会话中的素材预览。刷新页面后需重新上传。</p></div><div className="asset-grid"><div className="asset-card" onClick={()=>videoRef.current?.click()}><Upload size={24}/><b>上传新视频</b><span>从设备导入视频素材</span></div>{source&&<div className="asset-card media-asset"><video src={source.url}/><b>{source.name}</b><span>原始视频</span></div>}{reference&&<div className="asset-card media-asset"><img src={reference.url}/><b>{reference.name}</b><span>人物参考图</span></div>}</div></div>}
-  {tab==='任务管理'&&<div className="content"><div className="page-title"><span className="kicker">RENDER QUEUE</span><h1>任务管理</h1><p>查看创作任务和处理状态。</p></div>{tasks.length===0?<div className="empty-state large"><div><Layers3 size={30}/></div><b>还没有创作任务</b><p>上传视频并选择模板，即可创建第一条任务。</p><button className="primary-small" onClick={()=>setTab('创作工作台')}>开始创作 <ChevronRight size={15}/></button></div>:<div className="task-list">{tasks.map(t=><div className="task-row" key={t.id}><div className="task-icon"><Film/></div><div className="task-main"><b>{t.name}</b><span>{t.time}</span></div><span className="task-status"><Clock3 size={14}/>{t.status}</span><span className="task-quality">{quality}</span></div>)}</div>}</div>}
-  {tab==='使用说明'&&<div className="content"><div className="page-title"><span className="kicker">GETTING STARTED</span><h1>使用说明</h1><p>AI Video Studio 当前处于第一阶段：前端创作工作流搭建。</p></div><div className="guide-grid">{[['01','上传素材','选择原始视频，可选上传人物参考图。'],['02','选择模板','支持人物换脸、换装、街舞、F1、搞笑、电影和科幻方向。'],['03','描述效果','输入提示词，选择 1080P 与目标画面比例。'],['04','创建任务','任务会进入队列；接入模型服务后才会执行真实推理。']].map(x=><div className="guide-card" key={x[0]}><span>{x[0]}</span><b>{x[1]}</b><p>{x[2]}</p></div>)}</div><div className="notice"><Sparkles size={18}/><div><b>关于免费 AI 引擎</b><p>网页界面已搭建。真实视频生成需要 GPU 推理资源和模型服务；免费云端资源通常有排队、时长和显存限制。后续将优先接入可自托管的开源模型，并保留服务切换接口。</p></div></div></div>}
-  <footer><span>AI VIDEO STUDIO <i>·</i> CREATIVE LAB</span><span>独立项目 · 不影响其他现有服务</span></footer></main></div>
+let detectorTask;
+async function detector(){
+ if(!detectorTask)detectorTask=(async()=>{
+  const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
+  return FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.55});
+ })();
+ return detectorTask;
 }
-export default App;
+export default function App(){
+ const videoInput=useRef(null),photoInput=useRef(null),videoEl=useRef(null);
+ const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0),[photo,setPhoto]=useState(null);
+ const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后自动识别人脸'),[generating,setGenerating]=useState(false),[result,setResult]=useState(null),[error,setError]=useState('');
+ const selectVideo=f=>{if(!f)return;setVideo({file:f,url:URL.createObjectURL(f)});setFaces([]);setPhoto(null);setResult(null);setError('');setScanMessage('视频已上传，准备识别人脸…');};
+ const scan=async()=>{
+  if(!videoEl.current)return;setScanning(true);setFaces([]);setError('');setScanMessage('正在加载识别模型…');
+  try{
+   const d=await detector(),v=videoEl.current;
+   if(v.readyState<2)await new Promise(resolve=>v.addEventListener('loadeddata',resolve,{once:true}));
+   const duration=v.duration;if(!Number.isFinite(duration)||duration<=0)throw Error('无法读取视频时长');
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   canvas.width=Math.min(960,v.videoWidth);canvas.height=Math.round(canvas.width*v.videoHeight/v.videoWidth);
+   const samples=Math.min(80,Math.max(1,Math.ceil(duration/1.2))),found=[];
+   for(let i=0;i<samples;i++){
+    const sec=samples===1?0:duration*i/samples;
+    await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;v.removeEventListener('seeked',finish);resolve();};v.addEventListener('seeked',finish,{once:true});v.currentTime=sec;setTimeout(finish,1800);});
+    ctx.drawImage(v,0,0,canvas.width,canvas.height);
+    const detections=d.detect(canvas).detections||[];
+    for(const item of detections){
+     const b=item.boundingBox;if(!b||b.width*b.height<canvas.width*canvas.height*.002)continue;
+     const pad=Math.max(b.width,b.height)*.22,x=Math.max(0,b.originX-pad),y=Math.max(0,b.originY-pad),w=Math.min(canvas.width-x,b.width+pad*2),h=Math.min(canvas.height-y,b.height+pad*2);
+     const side=Math.max(w,h),sx=Math.max(0,Math.min(canvas.width-side,x-(side-w)/2)),sy=Math.max(0,Math.min(canvas.height-side,y-(side-h)/2));
+     const out=document.createElement('canvas');out.width=180;out.height=180;
+     out.getContext('2d').drawImage(canvas,sx,sy,Math.min(side,canvas.width-sx),Math.min(side,canvas.height-sy),0,0,180,180);
+     found.push({url:out.toDataURL('image/jpeg',.88),time:sec,score:item.categories?.[0]?.score||0,area:b.width*b.height,cx:(b.originX+b.width/2)/canvas.width,cy:(b.originY+b.height/2)/canvas.height});
+    }
+    setScanMessage('正在识别… '+Math.round((i+1)/samples*100)+'%');
+   }
+   found.sort((a,b)=>b.score*b.area-a.score*a.area);
+   const unique=[];
+   for(const f of found){if(!unique.some(x=>Math.abs(x.time-f.time)<Math.max(2,duration*.08)&&Math.hypot(x.cx-f.cx,x.cy-f.cy)<.13))unique.push(f);if(unique.length===12)break;}
+   unique.sort((a,b)=>a.time-b.time);setFaces(unique);setChosen(0);setScanMessage(unique.length?'识别完成，请选择要替换的人脸':'没有识别到清晰人脸，请换一段正面清晰的视频');
+  }catch(e){setError('人脸识别失败：'+e.message);setScanMessage('识别失败');}
+  finally{setScanning(false);}
+ };
+ const selectPhoto=f=>{if(f)setPhoto({file:f,url:URL.createObjectURL(f),name:f.name});};
+ const generate=async()=>{
+  if(!video||!photo||!faces.length)return;
+  setGenerating(true);setError('');setResult(null);
+  try{
+   const data=new FormData();data.append('video',video.file);data.append('face_image',photo.file);data.append('face_index',String(chosen));data.append('face_time',String(faces[chosen]?.time||0));data.append('resolution','1080p');
+   const response=await fetch('/api/generate',{method:'POST',body:data});
+   if(!response.ok)throw Error(response.status===404?'视频生成引擎尚未部署，当前已完成上传、识别和换脸素材选择。':'生成服务暂时不可用，请稍后重试。');
+   const payload=await response.json();if(payload.video_url)setResult(payload.video_url);else throw Error(payload.message||'生成服务未返回视频地址');
+  }catch(e){setError(e.message||'连接生成服务失败');}
+  finally{setGenerating(false);}
+ };
+ return <main className="app">
+  <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>简单 · 直接 · 一键创作</small></div><span className="quality">1080P</span></header>
+  <section className="intro"><span>AI FACE REPLACEMENT</span><h1>换一个主角，<em>保留原来的动作。</em></h1><p>只需上传视频和一张照片，剩下的交给 AI。</p></section>
+  <section className="step"><div className="stephead"><b><i>1</i> 上传视频</b><small>MP4 / MOV</small></div>
+   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择原视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline onLoadedMetadata={scan}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setPhoto(null);}}>更换视频</button></div></div>}
+   <input ref={videoInput} hidden type="file" accept="video/*" onChange={e=>selectVideo(e.target.files?.[0])}/>
+  </section>
+  <section className="step"><div className="stephead"><b><i>2</i> 自动识别人脸</b><small>{faces.length?faces.length+' 个候选':''}</small></div>
+   <div className="scanstate">{scanning?<><LoaderCircle className="spin"/> {scanMessage}</>:<><UserRound/> {scanMessage}</>}</div>
+   {faces.length>0&&<div className="facegrid">{faces.map((f,i)=><button key={i} className={'face '+(chosen===i?'selected':'')} onClick={()=>setChosen(i)}><img src={f.url}/><span>{chosen===i?'已选择':'人物 '+(i+1)}</span></button>)}</div>}
+   {video&&!scanning&&<button className="rescan" onClick={scan}><RefreshCw size={14}/> 重新识别</button>}
+  </section>
+  <section className="step"><div className="stephead"><b><i>3</i> 上传替换照片</b><small>JPG / PNG</small></div>
+   <input ref={photoInput} hidden type="file" accept="image/*" onChange={e=>selectPhoto(e.target.files?.[0])}/>
+   {photo?<div className="photochosen"><img src={photo.url}/><div><b>{photo.name}</b><small>替换人物照片</small></div><button onClick={()=>setPhoto(null)}>更换</button></div>:<button className="photobox" onClick={()=>photoInput.current?.click()}><ImagePlus/><b>点击上传新人物照片</b><span>尽量使用正面、清晰、光线充足的照片</span></button>}
+  </section>
+  <section className="step"><div className="stephead"><b><i>4</i> 生成视频</b><small>默认 1080P</small></div>
+   <button className="generate" disabled={!video||!faces.length||!photo||generating} onClick={generate}>{generating?<><LoaderCircle className="spin"/> 正在生成…</>:<><WandSparkles/> 生成视频</>}</button>
+   {error&&<div className="error">{error}</div>}
+   <p className="disclaimer">视频生成需要连接云端 AI 推理引擎。人脸检测在浏览器本地完成；生成服务未就绪时会明确提示，不会显示虚假的完成结果。</p>
+  </section>
+  {result&&<section className="step"><div className="stephead"><b><i>5</i> 保存视频</b><small><CheckCircle2 size={14}/> 已完成</small></div><video className="resultvideo" src={result} controls playsInline/><a className="download" href={result} download><Download/> 保存视频</a></section>}
+  <footer>AI VIDEO STUDIO <span>独立项目</span></footer>
+ </main>
+}
