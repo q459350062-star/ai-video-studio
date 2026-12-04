@@ -34,8 +34,12 @@ export async function saveRemoteResult(url, key) {
   const { bucket } = config();
   const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
   if (!response.ok) throw new Error('Provider result download failed with HTTP ' + response.status);
+  const resultUrl = new URL(url);
+  if (resultUrl.protocol !== 'https:') throw new Error('Provider result URL must use HTTPS');
+  const declaredSize = Number(response.headers.get('content-length') || 0);
+  if (declaredSize > 300 * 1024 * 1024) throw new Error('Provider result exceeds the 300 MB storage safety limit');
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > 1024 * 1024 * 1024) throw new Error('Provider result file size is invalid');
+  if (!bytes.length || bytes.length > 300 * 1024 * 1024) throw new Error('Provider result file size is invalid');
   const contentType = response.headers.get('content-type') || 'video/mp4';
   await getS3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }));
   return { bytes: bytes.length, contentType };
