@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
 
@@ -44,4 +44,16 @@ export async function checkStorage() {
   const { bucket } = config();
   await getS3().send(new HeadBucketCommand({ Bucket: bucket }));
   return true;
+}
+
+export async function verifyUploadedAsset(key, expectedType, maxBytes) {
+  const { bucket } = config();
+  const head = await getS3().send(new HeadObjectCommand({ Bucket:bucket, Key:key }));
+  if (!head.ContentLength || head.ContentLength < 1 || head.ContentLength > maxBytes) {
+    const error = new Error('Uploaded asset size does not match the allowed range'); error.status=400; error.code='INVALID_UPLOADED_ASSET'; throw error;
+  }
+  if (head.ContentType && head.ContentType !== expectedType) {
+    const error = new Error('Uploaded asset content type does not match its declaration'); error.status=400; error.code='INVALID_UPLOADED_ASSET'; throw error;
+  }
+  return { size:head.ContentLength, contentType:head.ContentType || expectedType };
 }
