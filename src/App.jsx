@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {FaceDetector,FilesetResolver} from '@mediapipe/tasks-vision';
 import {Upload,UserRound,LoaderCircle,RefreshCw,CheckCircle2,ImagePlus,Clapperboard,AlertTriangle} from 'lucide-react';
-import {clusterDetections,formatFaceTime} from './face-utils.js';
+import {clusterDetections,formatFaceTime,getFaceScanTimes} from './face-utils.js';
 
 let detectorTask;
 const MODEL_SHA256='b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f';
@@ -113,10 +113,11 @@ export default function App(){
    // when the wide shot returns fewer than three faces.
    const scale=Math.min(1,1440/v.videoWidth);
    canvas.width=Math.max(1,Math.round(v.videoWidth*scale));canvas.height=Math.max(1,Math.round(v.videoHeight*scale));
-   const samples=Math.min(60,Math.max(1,Math.ceil(duration/1.5))),found=[];
+   const sampleTimes=getFaceScanTimes(duration,1.5,5,60),samples=sampleTimes.length,found=[];
+   if(!samples)throw new Error('视频时长不足 5 秒：人脸扫描从第 5 秒开始，请上传超过 5 秒的视频');
    for(let i=0;i<samples;i++){
-    stage='读取视频第 '+(i+1)+'/'+samples+' 帧';
-    const sec=samples===1?Math.min(.15,duration*.5):Math.min(duration-.05,Math.max(.05,duration*i/samples));
+    stage='读取视频第 '+(i+1)+'/'+samples+' 帧（从 00:05 开始）';
+    const sec=sampleTimes[i];
     await seekVideo(v,Math.max(0,sec));ctx.drawImage(v,0,0,canvas.width,canvas.height);
     const frameDetections=d.detect(canvas).detections||[];
     const boxes=[];
