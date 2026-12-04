@@ -115,7 +115,7 @@ export default function App(){
    const imageKey=await upload('image',replacement.file);
    setGenerationMessage('正在创建 Kling Motion Control 任务…');
    const created=await fetch(apiBase+'/v1/jobs',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({
-    provider:'kling-motion',sourceKey,imageKey,prompt:'Replace the selected person with the authorized person in the reference image. Preserve the original reference video motion, timing, body movement and framing as closely as possible.',duration:sourceDuration,resolution:'1080p',characterOrientation:'video',audio:'original',authorizedUse:true
+    provider:'kling-motion',sourceKey,imageKey,prompt:'Replace the selected person with the authorized person in the reference image. Preserve the original reference video motion, timing, body movement and framing as closely as possible.',duration:sourceDuration,targetFace:{time:faces[chosen].time,x:faces[chosen].cx,y:faces[chosen].cy},resolution:'1080p',characterOrientation:'video',audio:'original',authorizedUse:true
    })});
    const createdBody=await created.json();
    if(!created.ok)throw new Error(createdBody.error?.message||'生成任务创建失败');
@@ -245,7 +245,7 @@ export default function App(){
    {selectedEngine==='kling-motion'&&!apiToken&&<label className="api-login">工作室访问密码<input type="password" autoComplete="current-password" value={apiPassword} onChange={e=>setApiPassword(e.target.value)} placeholder="输入服务器配置的访问密码"/></label>}
    <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> 我确认拥有原视频及替换人物肖像的使用授权，并同意将素材发送给所选生成服务处理。</label>
    <button className="generate" disabled={!video||!faces.length||!replacement||scanning||!consent} onClick={requestGeneration}><Clapperboard size={17}/> 提交真实生成任务</button>
-   <div className="enginehint"><AlertTriangle size={15}/><span>生成需要已部署的 API、PostgreSQL、S3 兼容对象存储和 Kling API Key。提交后会调用付费生成服务；请确认账户已开通并了解费用。</span></div>
+   <div className="enginehint"><AlertTriangle size={15}/><span>生成需要已部署的 API、PostgreSQL、S3 兼容对象存储和 Kling API Key。多人视频会把所选人脸的位置写入提示词，但 Kling 没有硬性人物 ID 锁定，不能保证只替换所选人物。提交后会调用付费生成服务。</span></div>
    {selectedEngine==='seedance'&&<p className="disclaimer">Seedance 2.0/2.5 不支持直接输入包含真实人脸的参考图/视频；官方授权肖像资产工作流尚未实现，因此后端会拒绝此类任务。</p>}
    {generationJob&&<div className="selected-summary">任务编号：{generationJob.id} · 状态：{generationJob.status}</div>}
    {resultUrl&&<div className="media"><video src={resultUrl} controls playsInline preload="metadata"/><a href={resultUrl} target="_blank" rel="noreferrer">打开生成成片</a></div>}
