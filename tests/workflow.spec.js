@@ -26,8 +26,8 @@ test('four-step workflow clearly distinguishes preparation package from generate
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
   await expect(page.locator('.stephead').filter({hasText:'导出免费制作素材'})).toBeVisible();
   await expect(page.locator('.stephead').filter({hasText:'在线 AI 人物替换'})).toBeVisible();
-  await expect(page.getByRole('link', { name: /Wan2.2 Animate 主试用入口/ })).toHaveAttribute('href', /alexnasa/);
-  await expect(page.getByRole('link', { name: /备用入口：IA7Cast/ })).toHaveAttribute('href', /IA7Cast/);
+  await expect(page.getByRole('link', { name: /单独打开主试用引擎/ })).toHaveAttribute('href', /alexnasa/);
+  await expect(page.getByRole('link', { name: /社区备用入口（可能使用运营者云 API）/ })).toHaveAttribute('href', /IA7Cast/);
   await expect(page.getByRole('link', { name: /官方 ModelScope 演示入口/ })).toHaveAttribute('href', /modelscope.cn/);
   await expect(page.locator('iframe[title="Wan2.2 Animate Character Swap"]')).toHaveAttribute('src', /alexnasa-wan2-2-animate-zerogpu/);
   await expect(page.getByText(/素材会发送给 Hugging Face Space/)).toBeVisible();
