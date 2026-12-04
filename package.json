@@ -8,10 +8,9 @@
     "build": "node scripts/prepare-mediapipe-assets.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:e2e": "playwright test",
-    "test:unit": "node scripts/test-gradio-adapter.mjs"
+    "test:unit": "node scripts/test-face-utils.mjs"
   },
   "dependencies": {
-    "@gradio/client": "^2.8.0",
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
