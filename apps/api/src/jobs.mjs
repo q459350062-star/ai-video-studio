@@ -22,7 +22,7 @@ export async function beginUpload({ kind, contentType, size }) {
 }
 
 export async function createJob(input) {
-  const { provider, sourceKey, imageKey, prompt, duration, resolution = '1080p', characterOrientation = 'video', audio = 'original' } = input || {};
+  const { provider, sourceKey, imageKey, prompt, duration, targetFace, resolution = '1080p', characterOrientation = 'video', audio = 'original' } = input || {};
   if (!['kling-motion','seedance'].includes(provider)) throw Object.assign(new Error('Unsupported provider'), { status:400, code:'INVALID_PROVIDER' });
   for (const [key, kind] of [['sourceKey','video'],['imageKey','image']]) {
     const value = input?.[key];
@@ -31,6 +31,7 @@ export async function createJob(input) {
     }
   }
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 2500) throw Object.assign(new Error('Prompt must contain 1–2500 characters'), { status:400, code:'INVALID_PROMPT' });
+  if (!targetFace || !Number.isFinite(targetFace.time) || targetFace.time < 5 || !Number.isFinite(targetFace.x) || targetFace.x < 0 || targetFace.x > 1 || !Number.isFinite(targetFace.y) || targetFace.y < 0 || targetFace.y > 1) throw Object.assign(new Error('A valid selected face position is required'), { status:400, code:'INVALID_TARGET_FACE' });
   if (provider === 'seedance') throw Object.assign(new Error('Seedance 2.0/2.5 does not directly accept real-person face reference assets. Authorized portrait-asset workflow is not implemented in this studio yet.'), { status:422, code:'UNSUPPORTED_REAL_FACE_WORKFLOW' });
   if (!Number.isFinite(duration) || duration < 3 || duration > 30) throw Object.assign(new Error('Kling Motion Control reference video must be 3–30 seconds'), { status:400, code:'INVALID_VIDEO_DURATION' });
   if (provider === 'kling-motion' && /\\.webp$/i.test(imageKey)) throw Object.assign(new Error('Kling Motion Control accepts JPG or PNG reference images, not WebP'), { status:400, code:'UNSUPPORTED_IMAGE_FORMAT' });
@@ -46,7 +47,7 @@ export async function createJob(input) {
   const imageType = imageKey.endsWith('.png') ? 'image/png' : imageKey.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
   await verifyUploadedAsset(imageKey,imageType,10*1024*1024);
   const id = randomUUID();
-  const options = { duration, resolution, characterOrientation, audio, model: provider === 'seedance' ? process.env.SEEDANCE_MODEL : undefined };
+  const options = { duration, resolution, characterOrientation, audio, targetFace:{time:targetFace.time,x:targetFace.x,y:targetFace.y}, model: provider === 'seedance' ? process.env.SEEDANCE_MODEL : undefined };
   await getPool().query(
     'INSERT INTO studio_jobs (id, provider, status, source_key, image_key, prompt, options) VALUES ($1,$2,$3,$4,$5,$6,$7)',
     [id, provider, 'queued', sourceKey, imageKey, prompt.trim(), JSON.stringify(options)]
