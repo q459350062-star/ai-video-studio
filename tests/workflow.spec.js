@@ -8,4 +8,10 @@ test('mobile workflow renders and generation stays disabled until required input
   await expect(page.locator('.stephead b').nth(1)).toContainText('自动识别人脸');
   await expect(page.locator('.stephead b').nth(2)).toContainText('上传替换照片');
   await expect(page.getByRole('button', { name: /开始生成视频/ })).toBeDisabled();
+  await expect(page.getByRole('heading', { name: '免费 AI 引擎中心' })).toBeVisible();
+  await expect(page.getByText('Wan2.2 Animate')).toBeVisible();
+  await expect(page.getByText('待接入验证')).toBeVisible();
+  await expect(page.getByText('FaceSwapAll')).toBeVisible();
+  await expect(page.locator('.engine-card a')).toHaveCount(5);
+  await expect(page.locator('.engine-library')).toBeVisible();
 });
