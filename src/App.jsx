@@ -211,7 +211,7 @@ export default function App(){
    <a className="rescan" href="https://www.modelscope.cn/studios/Wan-AI/Wan2.2-Animate" target="_blank" rel="noreferrer">官方 ModelScope 演示入口 ↗</a>
    <a className="rescan" href="https://huggingface.co/spaces/IA7Cast/Wan2.2-Animate" target="_blank" rel="noreferrer">社区备用入口（可能使用运营者云 API）↗</a>
    <a className="rescan" href="https://wan2.video/zh/video-character-replacement" target="_blank" rel="noreferrer">中文操作说明：人物替换与遮罩选择 ↗</a>
-   <div className="enginehint"><AlertTriangle size={15}/><span>主引擎实际使用 Wan2.2 Animate 14B、SAM2 遮罩和 ZeroGPU。官方代码显示 2 秒低分辨率任务预计申请约 55 秒 GPU（实际耗时和额度计费以 Space 页面为准）；免费账户每日 GPU 额度有限，可能排队或失败。不要打开任何付费升级或充值选项。</span></div>
+   <div className="enginehint"><AlertTriangle size={15}/><span>主引擎实际使用 Wan2.2 Animate 14B、SAM2 遮罩和 ZeroGPU。官方代码显示 2 秒低分辨率任务在界面中的估算约为 110 秒 GPU 额度（实际耗时和额度计费以 Space 页面为准）；免费账户每日 GPU 额度有限，可能排队或失败。不要打开任何付费升级或充值选项。</span></div>
    <div className="engine-embed-wrap">
     <div className="engine-embed-head"><b>Wan2.2 Animate 在线工作区</b><small>第三方页面嵌入 · 上传后素材会发送给 Hugging Face Space</small></div>
     <iframe className="engine-embed" title="Wan2.2 Animate Character Swap" src="https://alexnasa-wan2-2-animate-zerogpu.hf.space/?__theme=dark" loading="lazy" referrerPolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen/>
