@@ -62,6 +62,7 @@ export default function App(){
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0);
  const photoInput=useRef(null);
  const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState('');
+ const [selectedEngine,setSelectedEngine]=useState('kling-motion');
  const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后从第 5 秒开始扫描人脸');
  const [error,setError]=useState('');
  useEffect(()=>()=>{if(video?.url)URL.revokeObjectURL(video.url);},[video?.url]);
@@ -80,7 +81,7 @@ export default function App(){
  };
  const requestGeneration=()=>{
   if(!video||!faces.length||!faces[chosen]||!replacement)return;
-  setGenerationMessage('素材检查已完成，但视频生成引擎尚未接入并验证。Kling Motion Control / Seedance 暂不能生成真实成片。');
+  setGenerationMessage(selectedEngine==='kling-motion'?'已选择 Kling Motion Control。后端适配器已开发，但尚未配置 KLING_API_KEY、媒体存储和任务队列，也未完成真实账户验证，因此现在不会提交生成任务。':'已选择 Seedance。后端适配器已开发，但尚未配置 SEEDANCE_API_KEY、SEEDANCE_MODEL、媒体存储和任务队列。注意：Seedance 2.0/2.5 对真实人脸参考有额外限制，不能直接保证实现真实人物替换。');
  };
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanLock.current)return;
@@ -187,8 +188,13 @@ export default function App(){
   </section>
   <section className="step">
    <div className="stephead"><b><i>4</i> 生成替换视频</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
-   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={requestGeneration}><Clapperboard size={17}/> 生成视频</button>
-   <div className="enginehint"><AlertTriangle size={15}/><span>生成引擎尚未连接：Kling Motion Control / Seedance 尚未完成 API 凭据配置与真实任务验证。当前不会伪造生成进度或成片。</span></div>
+   <div className="engine-picker-options" role="group" aria-label="选择视频生成引擎">
+    <button type="button" className={selectedEngine==='kling-motion'?'active':''} aria-pressed={selectedEngine==='kling-motion'} onClick={()=>{setSelectedEngine('kling-motion');setGenerationMessage('');}}>Kling Motion Control<br/><small>优先：动作跟随与人物外观参考</small></button>
+    <button type="button" className={selectedEngine==='seedance'?'active':''} aria-pressed={selectedEngine==='seedance'} onClick={()=>{setSelectedEngine('seedance');setGenerationMessage('');}}>Seedance<br/><small>备选：参考视频生成（人脸限制）</small></button>
+   </div>
+   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={requestGeneration}><Clapperboard size={17}/> 使用所选引擎生成</button>
+   <div className="enginehint"><AlertTriangle size={15}/><span>后端请求适配器已开发并加入自动化模拟测试；但任务 API、用户鉴权、媒体对象存储和持久化队列尚未上线，凭据也未配置。现在不会提交付费任务或伪造进度。</span></div>
+   {selectedEngine==='seedance'&&<p className="disclaimer">Seedance 2.0/2.5 官方文档限制直接使用包含真实人脸的参考图像或视频；需先验证官方授权肖像资产流程。</p>}
    {generationMessage&&<div className="error" role="status">{generationMessage}</div>}
   </section>
   <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
