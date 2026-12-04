@@ -10,6 +10,7 @@ const normalized = value => ({ submitted:'submitted',queued:'submitted',processi
 
 async function claimJob() {
   const db = getPool();
+  await db.query(\"UPDATE studio_jobs SET status='failed',error_code='SUBMISSION_UNKNOWN',error_message='Worker stopped during provider submission; automatic resubmission is blocked to prevent duplicate charges',updated_at=NOW() WHERE status='submitting' AND updated_at < NOW() - INTERVAL '10 minutes'\");
   const result = await db.query(`
     WITH candidate AS (
       SELECT id FROM studio_jobs
