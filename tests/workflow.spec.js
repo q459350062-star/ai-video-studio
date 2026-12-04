@@ -24,7 +24,10 @@ test('four-step workflow clearly distinguishes preparation package from generate
   await expect(page.locator('.stephead').filter({hasText:'上传原视频'})).toBeVisible();
   await expect(page.getByText('识别人脸并选择')).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
-  await expect(page.getByText('导出免费制作素材')).toBeVisible();
+  await expect(page.locator('.stephead').filter({hasText:'导出免费制作素材'})).toBeVisible();
+  await expect(page.locator('.stephead').filter({hasText:'在线 AI 人物替换'})).toBeVisible();
+  await expect(page.getByRole('link', { name: /Wan2.2 Animate 主试用入口/ })).toHaveAttribute('href', /alexnasa/);
+  await expect(page.getByRole('link', { name: /备用入口：IA7Cast/ })).toHaveAttribute('href', /IA7Cast/);
   await expect(page.getByText(/不能在本网站内完成 AI 换脸视频生成/)).toBeVisible();
   await expect(page.getByText(/素材包不是成片/)).toBeVisible();
   const dimensions = await page.evaluate(() => ({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));
