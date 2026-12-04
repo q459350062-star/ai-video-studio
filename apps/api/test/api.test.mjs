@@ -6,17 +6,24 @@ const port = 19000 + Math.floor(Math.random() * 1000);
 let child;
 const base = `http://127.0.0.1:${port}`;
 
-before(async () => {
-  child = spawn(process.execPath, ['src/server.mjs'], {
+async function startApi(port, extraEnv = {}) {
+  const processHandle = spawn(process.execPath, ['src/server.mjs'], {
     cwd: new URL('..', import.meta.url),
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ...extraEnv },
     stdio: 'ignore'
   });
   for (let i = 0; i < 50; i++) {
-    try { if ((await fetch(base + '/health/live')).ok) return; } catch {}
+    try {
+      if ((await fetch(`http://127.0.0.1:${port}/health/live`)).ok) return processHandle;
+    } catch {}
     await new Promise(resolve => setTimeout(resolve, 100));
   }
+  processHandle.kill('SIGTERM');
   throw new Error('API did not start in time');
+}
+
+before(async () => {
+  child = await startApi(port);
 });
 
 after(() => child?.kill('SIGTERM'));
@@ -33,6 +40,25 @@ test('readiness reports missing database and queue instead of false success', as
   const body = await response.json();
   assert.equal(body.status, 'not_ready');
   assert.deepEqual(body.missingDependencies, ['DATABASE_URL', 'REDIS_URL']);
+  assert.deepEqual(body.configuredButUnverified, []);
+});
+
+test('readiness never claims success from environment variables alone', async () => {
+  const configuredPort = port + 1001;
+  const configuredChild = await startApi(configuredPort, {
+    DATABASE_URL: 'postgres://placeholder.invalid/test',
+    REDIS_URL: 'redis://placeholder.invalid:6379'
+  });
+  try {
+    const response = await fetch(`http://127.0.0.1:${configuredPort}/health/ready`);
+    assert.equal(response.status, 503);
+    const body = await response.json();
+    assert.equal(body.status, 'not_ready');
+    assert.deepEqual(body.missingDependencies, []);
+    assert.deepEqual(body.configuredButUnverified, ['DATABASE_URL', 'REDIS_URL']);
+  } finally {
+    configuredChild.kill('SIGTERM');
+  }
 });
 
 test('provider registry marks unconfigured generation engines honestly', async () => {
