@@ -4,11 +4,20 @@ import {Upload,UserRound,ImagePlus,WandSparkles,Download,LoaderCircle,RefreshCw,
 
 let detectorTask;
 async function detector(){
- if(!detectorTask)detectorTask=(async()=>{
-  const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
-  return FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.55});
- })();
- return detectorTask;
+ if(!detectorTask){
+  detectorTask=(async()=>{
+   const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
+   return FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.55});
+  })();
+ }
+ try{return await detectorTask;}
+ catch(error){detectorTask=null;throw error;}
+}
+function readableError(error){
+ if(error instanceof Error&&error.message)return error.message;
+ if(typeof error==='string'&&error.trim())return error;
+ if(error&&typeof error==='object'&&typeof error.message==='string'&&error.message)return error.message;
+ return '浏览器未能加载识别模型或视频数据。请检查网络连接后重试；如果仍失败，请更换网络再扫描。';
 }
 export default function App(){
  const videoInput=useRef(null),photoInput=useRef(null),videoEl=useRef(null);
@@ -19,7 +28,12 @@ export default function App(){
   if(!videoEl.current)return;setScanning(true);setFaces([]);setError('');setScanMessage('正在加载识别模型…');
   try{
    const d=await detector(),v=videoEl.current;
-   if(v.readyState<2)await new Promise(resolve=>v.addEventListener('loadeddata',resolve,{once:true}));
+   if(v.readyState<2)await new Promise((resolve,reject)=>{
+    const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error('视频读取失败，请重新上传视频'));};
+    const timer=setTimeout(()=>{cleanup();reject(new Error('视频加载超时，请重新选择视频或检查 Safari 播放权限'));},15000);
+    const cleanup=()=>{clearTimeout(timer);v.removeEventListener('loadeddata',done);v.removeEventListener('error',fail);};
+    v.addEventListener('loadeddata',done,{once:true});v.addEventListener('error',fail,{once:true});
+   });
    const duration=v.duration;if(!Number.isFinite(duration)||duration<=0)throw Error('无法读取视频时长');
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
    canvas.width=Math.min(960,v.videoWidth);canvas.height=Math.round(canvas.width*v.videoHeight/v.videoWidth);
@@ -43,7 +57,7 @@ export default function App(){
    const unique=[];
    for(const f of found){if(!unique.some(x=>Math.abs(x.time-f.time)<Math.max(2,duration*.08)&&Math.hypot(x.cx-f.cx,x.cy-f.cy)<.13))unique.push(f);if(unique.length===12)break;}
    unique.sort((a,b)=>a.time-b.time);setFaces(unique);setChosen(0);setScanMessage(unique.length?'识别完成，请选择要替换的人脸':'没有识别到清晰人脸，请换一段正面清晰的视频');
-  }catch(e){setError('人脸识别失败：'+e.message);setScanMessage('识别失败');}
+  }catch(e){setError('人脸识别失败：'+readableError(e));setScanMessage('识别失败，请点击重新识别');}
   finally{setScanning(false);}
  };
  const selectPhoto=f=>{if(f)setPhoto({file:f,url:URL.createObjectURL(f),name:f.name});};
