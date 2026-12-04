@@ -164,6 +164,17 @@ export default function App(){
  return <main className="app">
   <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>简单 · 直接 · 一键创作</small></div><span className="quality">AI FACE SWAP</span></header>
   <section className="intro"><span>AI VIDEO STUDIO</span><h1>换一个主角，<em>保留原来的动作。</em></h1><p>上传原视频和人物照片，自动识别人脸，直接提交云端 AI 生成。</p></section>
+  <section className="engine-library">
+   <div className="engine-library-head"><div><span>FREE AI ENGINES</span><h2>免费 AI 引擎中心</h2><p>按任务选择模型。标注“待接入”的引擎目前提供模型入口，不会伪装成已连通的生成服务。</p></div><span className="free-pill">免费优先</span></div>
+   <div className="engine-cards">
+    <article className="engine-card featured"><div className="engine-card-top"><b>Wan2.2 Animate</b><span className="engine-status pending">待接入验证</span></div><p>整身人物替换、参考人物驱动与动作迁移方向。优先作为主引擎验证。</p><a href="https://huggingface.co/alexnasa/Wan2.2-Animate-ZEROGPU" target="_blank" rel="noreferrer">打开 Hugging Face 模型 ↗</a></article>
+    <article className="engine-card"><div className="engine-card-top"><b>OpenJutsu</b><span className="engine-status deploy">开源可部署</span></div><p>开源视频角色/外观替换工作流；需要独立 GPU 环境，不是免费托管 API。</p><a href="https://github.com/D3voz/openjutsu" target="_blank" rel="noreferrer">查看 GitHub 项目 ↗</a></article>
+    <article className="engine-card"><div className="engine-card-top"><b>Hugging Face Spaces</b><span className="engine-status pending">共享额度</span></div><p>搜索可用的社区视频模型与 Gradio API。免费 GPU 受排队、配额和休眠限制。</p><a href="https://huggingface.co/spaces" target="_blank" rel="noreferrer">浏览免费模型空间 ↗</a></article>
+    <article className="engine-card"><div className="engine-card-top"><b>Kaggle GPU</b><span className="engine-status deploy">免费计算额度</span></div><p>用于运行和验证开源模型；会话与每周 GPU 配额有限，不保证常驻在线。</p><a href="https://www.kaggle.com/code" target="_blank" rel="noreferrer">打开 Kaggle Notebooks ↗</a></article>
+    <article className="engine-card connected"><div className="engine-card-top"><b>FaceSwapAll</b><span className="engine-status live">当前已接入</span></div><p>现有视频换脸接口。仅支持人脸替换，不等于整身人物替换或动作迁移。</p><a href="https://huggingface.co/spaces/dearPonie8/FaceSwapAll" target="_blank" rel="noreferrer">查看当前引擎 ↗</a></article>
+   </div>
+   <div className="engine-library-note">提示：只有通过真实 API 提交、取得生成文件并完成播放/分辨率检查的模型，才会标记为“已接入”。免费额度不代表无限量或持续可用。</div>
+  </section>
   <section className="step"><div className="stephead"><b><i>1</i> 上传原视频</b><small>MP4 / MOV</small></div>
    {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择原视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline preload="metadata" onLoadedMetadata={()=>scan()}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setPhoto(null);setResult(null);setScanMessage('上传视频后自动识别人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
    <input ref={videoInput} hidden type="file" accept="video/mp4,video/quicktime,video/*" onChange={e=>selectVideo(e.target.files?.[0])}/>
