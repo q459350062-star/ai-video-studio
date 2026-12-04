@@ -24,7 +24,7 @@ async function claimJob() {
   return result.rows[0] || null;
 }
 
-async function process(job) {
+async function processJob(job) {
   const db = getPool();
   try {
     if (!job.provider_task_id) {
@@ -65,7 +65,7 @@ async function main() {
   process.stdout.write('AI Video Studio worker started\n');
   while (true) {
     const job = await claimJob();
-    if (job) await process(job);
+    if (job) await processJob(job);
     else await sleep(3000);
   }
 }
