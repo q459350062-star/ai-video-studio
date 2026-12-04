@@ -207,11 +207,16 @@ export default function App(){
    <div className="stephead"><b><i>5</i> 在线 AI 人物替换（免费体验入口）</b><small>第三方服务 · 非本站引擎</small></div>
    <p className="disclaimer">已筛选出可尝试的 Wan2.2 Animate 人物替换演示。它比单纯换脸更接近“换整个人并保留动作”。点击后会离开本站；你需要在第三方页面重新上传原视频和替换照片。本站选中的人脸不会自动同步过去。上传前请确认素材有授权，并接受第三方处理及其隐私政策。</p>
    <div className="enginehint"><AlertTriangle size={15}/><span>推荐测试流程：①先准备 2 秒短视频；②打开主入口，上传原视频和替换人物照片；③选择 Character Swap（人物替换），在遮罩/高级选择中点击要替换的人物；④先选 Low Res 生成并检查结果。免费额度、排队和服务状态由第三方控制，不保证一直可用；本站不会自动上传你的素材。</span></div>
-   <a className="generate" href="https://huggingface.co/spaces/alexnasa/Wan2.2-Animate-ZEROGPU" target="_blank" rel="noreferrer">打开 Wan2.2 Animate 主试用入口 ↗</a>
-   <a className="rescan" href="https://huggingface.co/spaces/IA7Cast/Wan2.2-Animate" target="_blank" rel="noreferrer">备用入口：IA7Cast Wan2.2 Animate ↗</a>
-   <a className="rescan" href="https://huggingface.co/spaces/tddandroid/Wan2.2-Animate" target="_blank" rel="noreferrer">备用入口：tddandroid Wan2.2 Animate ↗</a>
+   <a className="generate" href="https://huggingface.co/spaces/alexnasa/Wan2.2-Animate-ZEROGPU" target="_blank" rel="noreferrer">单独打开主试用引擎 ↗</a>
+   <a className="rescan" href="https://www.modelscope.cn/studios/Wan-AI/Wan2.2-Animate" target="_blank" rel="noreferrer">官方 ModelScope 演示入口 ↗</a>
+   <a className="rescan" href="https://huggingface.co/spaces/IA7Cast/Wan2.2-Animate" target="_blank" rel="noreferrer">社区备用入口（可能使用运营者云 API）↗</a>
    <a className="rescan" href="https://wan2.video/zh/video-character-replacement" target="_blank" rel="noreferrer">中文操作说明：人物替换与遮罩选择 ↗</a>
-   <p className="disclaimer">注意：主入口是社区 ZeroGPU Space，页面显示的预计 GPU 时间会消耗共享额度；其他入口可能调用运营者的 DashScope API。若页面要求付款或绑定支付方式，请不要继续。</p>
+   <div className="enginehint"><AlertTriangle size={15}/><span>主引擎实际使用 Wan2.2 Animate 14B、SAM2 遮罩和 ZeroGPU。官方代码显示 2 秒低分辨率任务预计申请约 55 秒 GPU（实际耗时和额度计费以 Space 页面为准）；免费账户每日 GPU 额度有限，可能排队或失败。不要打开任何付费升级或充值选项。</span></div>
+   <div className="engine-embed-wrap">
+    <div className="engine-embed-head"><b>Wan2.2 Animate 在线工作区</b><small>第三方页面嵌入 · 上传后素材会发送给 Hugging Face Space</small></div>
+    <iframe className="engine-embed" title="Wan2.2 Animate Character Swap" src="https://alexnasa-wan2-2-animate-zerogpu.hf.space/?__theme=dark" loading="lazy" referrerPolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen/>
+    <p className="disclaimer">如果内嵌窗口无法加载，请使用上方“单独打开主试用引擎”。本站本地识别的人脸和照片不会自动传给第三方；请在工作区重新上传并选择目标人物。先选 Character Swap、Low Res、2 秒；多人视频请打开 Advanced Masking，在目标人物身上点选包含区域，并对不需要替换的人物点选排除区域。</p>
+   </div>
   </section>
   <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
  </main>;
