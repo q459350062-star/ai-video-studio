@@ -36,3 +36,20 @@ Add image-to-video, text-to-video, voice synthesis, and avatar providers as inde
 4. Polling/webhook -> normalized state transitions are idempotent.
 5. Completed job -> output is downloaded/verified and plays in iOS Safari.
 6. Failure/timeout/cancel -> clear error, bounded retry, no duplicate paid submission.
+
+## Current official API adapter implementation (2026-12)
+
+The repository now contains server-side request adapters and mocked contract tests:
+- `apps/api/src/providers/kling.mjs`: Kling 3.0 Motion Control task submission (`POST /motion-control/kling-3.0`) and async task query (`GET /tasks?task_ids=...`).
+- `apps/api/src/providers/seedance.mjs`: BytePlus ModelArk reference-to-video task submission (`POST /contents/generations/tasks`) and task query (`GET /contents/generations/tasks/{id}`).
+- Credentials are read only from server environment variables. The adapters require HTTPS media URLs and never put keys in browser code.
+
+Environment variables:
+- `KLING_API_KEY` (required); `KLING_API_BASE_URL` (optional, defaults to the Singapore API host).
+- `SEEDANCE_API_KEY` and `SEEDANCE_MODEL` (both required); `SEEDANCE_API_BASE_URL` (optional, defaults to the BytePlus ModelArk Southeast Asia API host).
+
+Important capability distinction:
+- Kling Motion Control is the primary candidate for the requested “replacement appearance + reference motion” workflow. The documented request requires a reference image and a motion video. Kling documents a 3-second minimum, up to 30 seconds when orientation follows the video (up to 10 seconds when following the image), and 100 MB maximum input video.
+- Seedance is an alternative reference-to-video engine, not a guaranteed pixel-faithful face-swap engine. BytePlus documentation states that Dreamina Seedance 2.0/2.5 does not directly accept reference images or videos containing real human faces; portrait workflows must use the provider's authorized portrait-asset route where available. Do not route real-person face replacement to Seedance unless that specific workflow is approved and validated.
+
+These adapters are not yet exposed as public generation routes. Persistent project/job storage, authenticated upload sessions, object storage, queue workers, provider-result download, and iPhone playback validation are still required before the UI can submit a real task. The current mocked tests verify request shape and response normalization only; they do not prove provider account access or create billable jobs.
