@@ -1,43 +1,33 @@
 import { test, expect } from '@playwright/test';
 
-test('mobile face scanner only shows video upload and face selection', async ({ page }) => {
+test('mobile free local workflow does not request paid API credentials', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /从原视频到人物替换/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /点击上传视频/ })).toBeVisible();
   await expect(page.getByText('识别人脸并选择')).toBeVisible();
-  await expect(page.getByText(/当前素材仅在本机预览/)).toBeVisible();
+  await expect(page.getByText(/免费本地模式/)).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
-  await expect(page.getByText('生成替换视频')).toBeVisible();
-  await expect(page.getByRole('button', { name: /提交真实生成任务/ })).toBeDisabled();
+  await expect(page.getByText('导出免费制作素材')).toBeVisible();
+  await expect(page.getByRole('button', { name: /导出免费制作素材包/ })).toBeDisabled();
   await expect(page.locator('#replacement-photo-input')).toHaveAttribute('accept', /image/);
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    content: document.documentElement.scrollWidth
-  }));
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Kling Motion Control/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Seedance/ })).toHaveCount(0);
+  const dimensions = await page.evaluate(() => ({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
 
-test('four-step workflow shows replacement photo and generation gates', async ({ page }) => {
+test('four-step workflow clearly distinguishes preparation package from generated video', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.locator('.stephead').filter({hasText:'上传原视频'})).toBeVisible();
   await expect(page.getByText('识别人脸并选择')).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
-  await expect(page.getByText('生成替换视频')).toBeVisible();
-  await expect(page.getByText(/生成需要已部署的 API/)).toBeVisible();
-  const kling = page.getByRole('button', { name: /Kling Motion Control/ });
-  const seedance = page.getByRole('button', { name: /Seedance/ });
-  await expect(kling).toHaveAttribute('aria-pressed', 'true');
-  await seedance.click();
-  await expect(seedance).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText(/Seedance 2.0\\/2.5 不支持直接输入/)).toBeVisible();
-  await kling.click();
-  await expect(kling).toHaveAttribute('aria-pressed', 'true');
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    content: document.documentElement.scrollWidth
-  }));
+  await expect(page.getByText('导出免费制作素材')).toBeVisible();
+  await expect(page.getByText(/不能在本网站内完成 AI 换脸视频生成/)).toBeVisible();
+  await expect(page.getByText(/素材包不是成片/)).toBeVisible();
+  const dimensions = await page.evaluate(() => ({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
 
