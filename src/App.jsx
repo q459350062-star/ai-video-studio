@@ -63,6 +63,7 @@ export default function App(){
  const photoInput=useRef(null);
  const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState('');
  const [selectedEngine,setSelectedEngine]=useState('kling-motion');
+ const [apiPassword,setApiPassword]=useState(''),[apiToken,setApiToken]=useState(''),[consent,setConsent]=useState(false),[generationJob,setGenerationJob]=useState(null),[resultUrl,setResultUrl]=useState('');
  const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后从第 5 秒开始扫描人脸');
  const [error,setError]=useState('');
  useEffect(()=>()=>{if(video?.url)URL.revokeObjectURL(video.url);},[video?.url]);
@@ -70,7 +71,7 @@ export default function App(){
  const selectVideo=file=>{
   if(!file)return;
   if(!file.type.startsWith('video/')){setError('请选择视频文件');return;}
-  setVideo({file,url:URL.createObjectURL(file)});setFaces([]);setChosen(0);setReplacement(null);setGenerationMessage('');setError('');
+  setVideo({file,url:URL.createObjectURL(file)});setFaces([]);setChosen(0);setReplacement(null);setGenerationMessage('');setGenerationJob(null);setResultUrl('');setError('');
   setScanMessage('视频已上传，将从第 5 秒开始识别…');
  };
  const selectReplacement=file=>{
@@ -79,9 +80,55 @@ export default function App(){
   if(file.size>20*1024*1024){setError('替换照片不能超过 20 MB');return;}
   setReplacement({file,url:URL.createObjectURL(file)});setGenerationMessage('');setError('');
  };
- const requestGeneration=()=>{
-  if(!video||!faces.length||!faces[chosen]||!replacement)return;
-  setGenerationMessage(selectedEngine==='kling-motion'?'已选择 Kling Motion Control。后端适配器已开发，但尚未配置 KLING_API_KEY、媒体存储和任务队列，也未完成真实账户验证，因此现在不会提交生成任务。':'已选择 Seedance。后端适配器已开发，但尚未配置 SEEDANCE_API_KEY、SEEDANCE_MODEL、媒体存储和任务队列。注意：Seedance 2.0/2.5 对真实人脸参考有额外限制，不能直接保证实现真实人物替换。');
+ const requestGeneration=async()=>{
+  if(!video||!faces.length||!faces[chosen]||!replacement||scanning)return;
+  if(selectedEngine==='seedance'){setGenerationMessage('当前流程涉及真实人物参考素材。Seedance 2.0/2.5 不支持直接提交含真实人脸的参考图/视频；官方授权肖像资产流程尚未接入，因此已阻止提交。');return;}
+  const apiBase=(import.meta.env.VITE_API_BASE_URL||'').replace(/\\/$/,'');
+  if(!apiBase){setGenerationMessage('后端 API 尚未部署或未设置 VITE_API_BASE_URL。前端不会伪造生成进度。');return;}
+  if(!consent){setGenerationMessage('请先确认你拥有原视频和替换人物肖像的使用授权。');return;}
+  setGenerationMessage('正在连接视频生成服务…');setGenerationJob(null);setResultUrl('');
+  try{
+   let token=apiToken;
+   if(!token){
+    if(!apiPassword){setGenerationMessage('请输入工作室访问密码后再开始。');return;}
+    const login=await fetch(apiBase+'/v1/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:apiPassword})});
+    const loginBody=await login.json();
+    if(!login.ok)throw new Error(loginBody.error?.message||'登录失败');
+    token=loginBody.token;setApiToken(token);setApiPassword('');
+   }
+   const auth={authorization:'Bearer '+token};
+   const upload=async(kind,file)=>{
+    const contentType=file.type||(kind==='video'?(file.name.toLowerCase().endsWith('.mov')?'video/quicktime':'video/mp4'):'image/jpeg');
+    const ticket=await fetch(apiBase+'/v1/uploads',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({kind,contentType,size:file.size})});
+    const ticketBody=await ticket.json();
+    if(!ticket.ok)throw new Error(ticketBody.error?.message||'无法创建上传链接');
+    const sent=await fetch(ticketBody.uploadUrl,{method:'PUT',headers:{'content-type':contentType},body:file});
+    if(!sent.ok)throw new Error('媒体上传失败 HTTP '+sent.status+'；请检查对象存储 CORS 配置');
+    return ticketBody.key;
+   };
+   setGenerationMessage('正在安全上传原视频…');
+   const sourceKey=await upload('video',video.file);
+   setGenerationMessage('正在上传替换人物照片…');
+   const imageKey=await upload('image',replacement.file);
+   setGenerationMessage('正在创建 Kling Motion Control 任务…');
+   const created=await fetch(apiBase+'/v1/jobs',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({
+    provider:'kling-motion',sourceKey,imageKey,prompt:'Replace the selected person with the authorized person in the reference image. Preserve the original reference video motion, timing, body movement and framing as closely as possible.',duration:videoEl.current?.duration,resolution:'1080p',characterOrientation:'video',audio:'original',authorizedUse:true
+   })});
+   const createdBody=await created.json();
+   if(!created.ok)throw new Error(createdBody.error?.message||'生成任务创建失败');
+   setGenerationJob(createdBody.job);setGenerationMessage('任务已进入后台队列，正在等待 Kling 处理…');
+   for(let i=0;i<180;i++){
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    const check=await fetch(apiBase+'/v1/jobs/'+createdBody.job.id,{headers:auth});
+    const checkBody=await check.json();
+    if(!check.ok)throw new Error(checkBody.error?.message||'查询生成任务失败');
+    const job=checkBody.job;setGenerationJob(job);
+    if(job.status==='succeeded'&&job.resultUrl){setResultUrl(job.resultUrl);setGenerationMessage('生成完成，已取得成片。');return;}
+    if(job.status==='failed'||job.status==='cancelled')throw new Error(job.error?.message||'生成任务失败');
+    setGenerationMessage('后台生成中：'+job.status+'（'+Math.round((i+1)/180*100)+'% 查询进度）');
+   }
+   throw new Error('等待生成超时。任务仍保存在后台，可稍后重新查询。');
+  }catch(e){setGenerationMessage('生成失败：'+errorDetail(e));}
  };
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanLock.current)return;
@@ -189,12 +236,16 @@ export default function App(){
   <section className="step">
    <div className="stephead"><b><i>4</i> 生成替换视频</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
    <div className="engine-picker-options" role="group" aria-label="选择视频生成引擎">
-    <button type="button" className={selectedEngine==='kling-motion'?'active':''} aria-pressed={selectedEngine==='kling-motion'} onClick={()=>{setSelectedEngine('kling-motion');setGenerationMessage('');}}>Kling Motion Control<br/><small>优先：动作跟随与人物外观参考</small></button>
-    <button type="button" className={selectedEngine==='seedance'?'active':''} aria-pressed={selectedEngine==='seedance'} onClick={()=>{setSelectedEngine('seedance');setGenerationMessage('');}}>Seedance<br/><small>备选：参考视频生成（人脸限制）</small></button>
+    <button type="button" className={selectedEngine==='kling-motion'?'active':''} aria-pressed={selectedEngine==='kling-motion'} onClick={()=>{setSelectedEngine('kling-motion');setGenerationMessage('');}}>Kling Motion Control<br/><small>动作跟随与人物外观参考</small></button>
+    <button type="button" className={selectedEngine==='seedance'?'active':''} aria-pressed={selectedEngine==='seedance'} onClick={()=>{setSelectedEngine('seedance');setGenerationMessage('');}}>Seedance<br/><small>真实人脸流程暂不可用</small></button>
    </div>
-   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={requestGeneration}><Clapperboard size={17}/> 使用所选引擎生成</button>
-   <div className="enginehint"><AlertTriangle size={15}/><span>后端请求适配器已开发并加入自动化模拟测试；但任务 API、用户鉴权、媒体对象存储和持久化队列尚未上线，凭据也未配置。现在不会提交付费任务或伪造进度。</span></div>
-   {selectedEngine==='seedance'&&<p className="disclaimer">Seedance 2.0/2.5 官方文档限制直接使用包含真实人脸的参考图像或视频；需先验证官方授权肖像资产流程。</p>}
+   {selectedEngine==='kling-motion'&&!apiToken&&<label className="api-login">工作室访问密码<input type="password" autoComplete="current-password" value={apiPassword} onChange={e=>setApiPassword(e.target.value)} placeholder="输入服务器配置的访问密码"/></label>}
+   <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> 我确认拥有原视频及替换人物肖像的使用授权，并同意将素材发送给所选生成服务处理。</label>
+   <button className="generate" disabled={!video||!faces.length||!replacement||scanning||!consent} onClick={requestGeneration}><Clapperboard size={17}/> 提交真实生成任务</button>
+   <div className="enginehint"><AlertTriangle size={15}/><span>生成需要已部署的 API、PostgreSQL、S3 兼容对象存储和 Kling API Key。提交后会调用付费生成服务；请确认账户已开通并了解费用。</span></div>
+   {selectedEngine==='seedance'&&<p className="disclaimer">Seedance 2.0/2.5 不支持直接输入包含真实人脸的参考图/视频；官方授权肖像资产工作流尚未实现，因此后端会拒绝此类任务。</p>}
+   {generationJob&&<div className="selected-summary">任务编号：{generationJob.id} · 状态：{generationJob.status}</div>}
+   {resultUrl&&<div className="media"><video src={resultUrl} controls playsInline preload="metadata"/><a href={resultUrl} target="_blank" rel="noreferrer">打开生成成片</a></div>}
    {generationMessage&&<div className="error" role="status">{generationMessage}</div>}
   </section>
   <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
