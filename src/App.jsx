@@ -101,7 +101,7 @@ export default function App(){
   const activeSpace=engine==='wan'?WAN_SPACE:SPACE;
   const activeSpaceUrl=engine==='wan'?WAN_SPACE_URL:SPACE_URL;
   try{
-   const client=await Client.connect(activeSpace,{status_callback:status=>setJobMessage(status?.message||'正在唤醒云端引擎…')});
+   const client=await Client.connect(activeSpace,{events:['status','data'],status_callback:status=>setJobMessage(status?.message||'正在唤醒云端引擎…')});
    setJobMessage('正在读取引擎接口…');
    const api=await client.view_api();
    const entry=findVideoEndpoint(api);
