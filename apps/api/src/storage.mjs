@@ -32,10 +32,12 @@ export async function createDownloadUrl(key) {
 }
 export async function saveRemoteResult(url, key) {
   const { bucket } = config();
-  const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
-  if (!response.ok) throw new Error('Provider result download failed with HTTP ' + response.status);
   const resultUrl = new URL(url);
-  if (resultUrl.protocol !== 'https:') throw new Error('Provider result URL must use HTTPS');
+  const host = resultUrl.hostname.toLowerCase();
+  const allowed = ['.klingai.com','.kechuangai.com','.inkwai.com','.bytepluses.com','.volces.com','.volcengine.com'];
+  if (resultUrl.protocol !== 'https:' || !allowed.some(suffix => host.endsWith(suffix))) throw new Error('Provider result URL host is not on the approved HTTPS allowlist');
+  const response = await fetch(resultUrl, { signal: AbortSignal.timeout(120000) });
+  if (!response.ok) throw new Error('Provider result download failed with HTTP ' + response.status);
   const declaredSize = Number(response.headers.get('content-length') || 0);
   if (declaredSize > 300 * 1024 * 1024) throw new Error('Provider result exceeds the 300 MB storage safety limit');
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -59,5 +61,12 @@ export async function verifyUploadedAsset(key, expectedType, maxBytes) {
   if (head.ContentType && head.ContentType !== expectedType) {
     const error = new Error('Uploaded asset content type does not match its declaration'); error.status=400; error.code='INVALID_UPLOADED_ASSET'; throw error;
   }
+  const sample = await getS3().send(new GetObjectCommand({ Bucket:bucket, Key:key, Range:'bytes=0-15' }));
+  const bytes = Buffer.from(await sample.Body.transformToByteArray());
+  const valid = expectedType === 'image/jpeg' ? bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff
+    : expectedType === 'image/png' ? bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
+    : expectedType === 'image/webp' ? bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WEBP'
+    : (expectedType === 'video/mp4' || expectedType === 'video/quicktime') ? bytes.toString('ascii',4,8)==='ftyp' : false;
+  if (!valid) { const error = new Error('Uploaded file content does not match its media type'); error.status=400; error.code='INVALID_UPLOADED_ASSET'; throw error; }
   return { size:head.ContentLength, contentType:head.ContentType || expectedType };
 }
