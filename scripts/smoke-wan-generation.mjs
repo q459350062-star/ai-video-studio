@@ -16,7 +16,7 @@ const [endpoint, spec] = entry;
 const payload = buildWanPayload(spec, {
   video: { file: sampleVideo },
   photo: { file: sampleImage },
-  handleFile
+  handleFile: handle_file
 });
 console.log('Submitting ' + endpoint + ' with the official sample video and reference image.');
 const job = client.submit(endpoint, payload);
