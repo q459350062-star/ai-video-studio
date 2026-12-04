@@ -13,8 +13,8 @@ function send(res, status, payload) {
   res.end(body);
 }
 
-function providerStatus(envName) {
-  return process.env[envName] ? 'configured_pending_validation' : 'not_configured';
+function providerStatus(...envNames) {
+  return envNames.every(name => Boolean(process.env[name])) ? 'configured_pending_validation' : 'not_configured';
 }
 
 const providers = [
@@ -22,13 +22,13 @@ const providers = [
   { id: 'mediapipe', label: 'MediaPipe vision', tasks: ['face-detection'], credentialEnv: null, status: 'not_configured' },
   { id: 'whisper', label: 'Whisper-compatible speech recognition', tasks: ['transcription'], credentialEnv: 'WHISPER_API_URL', status: null },
   { id: 'kling-motion', label: 'Kling Motion Control', tasks: ['motion-control', 'video-generation'], credentialEnv: 'KLING_API_KEY', status: null },
-  { id: 'seedance', label: 'Seedance', tasks: ['text-to-video', 'image-to-video'], credentialEnv: 'SEEDANCE_API_KEY', status: null },
+  { id: 'seedance', label: 'Seedance (BytePlus ModelArk)', tasks: ['reference-to-video', 'image-to-video', 'text-to-video'], credentialEnv: ['SEEDANCE_API_KEY', 'SEEDANCE_MODEL'], status: null },
   { id: 'voice-synthesis', label: 'Authorized voice synthesis', tasks: ['text-to-speech'], credentialEnv: 'VOICE_PROVIDER_API_KEY', status: null }
 ].map(item => ({
   id: item.id,
   label: item.label,
   tasks: item.tasks,
-  status: item.credentialEnv ? providerStatus(item.credentialEnv) : item.status
+  status: item.credentialEnv ? providerStatus(...(Array.isArray(item.credentialEnv) ? item.credentialEnv : [item.credentialEnv])) : item.status
 }));
 
 const server = http.createServer((req, res) => {
