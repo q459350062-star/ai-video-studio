@@ -68,3 +68,19 @@ test('provider registry marks unconfigured generation engines honestly', async (
   assert.equal(body.providers.find(x => x.id === 'kling-motion').status, 'not_configured');
   assert.equal(body.providers.find(x => x.id === 'seedance').status, 'not_configured');
 });
+
+test('provider registry never treats a partial Seedance setup as configured', async () => {
+  const configuredPort = port + 1002;
+  const configuredChild = await startApi(configuredPort, {
+    KLING_API_KEY: 'placeholder-kling-key',
+    SEEDANCE_API_KEY: 'placeholder-seedance-key'
+  });
+  try {
+    const response = await fetch(`http://127.0.0.1:${configuredPort}/v1/providers`);
+    const body = await response.json();
+    assert.equal(body.providers.find(x => x.id === 'kling-motion').status, 'configured_pending_validation');
+    assert.equal(body.providers.find(x => x.id === 'seedance').status, 'not_configured');
+  } finally {
+    configuredChild.kill('SIGTERM');
+  }
+});
