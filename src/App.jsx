@@ -1,6 +1,6 @@
 import React,{useRef,useState} from 'react';
 import {FaceDetector,FilesetResolver} from '@mediapipe/tasks-vision';
-import {Upload,UserRound,ImagePlus,WandSparkles,Download,LoaderCircle,RefreshCw,CheckCircle2,Video} from 'lucide-react';
+import {Upload,UserRound,ImagePlus,WandSparkles,Download,LoaderCircle,RefreshCw,CheckCircle2,Video,ExternalLink} from 'lucide-react';
 
 let detectorTask;
 async function detector(){
@@ -61,16 +61,10 @@ export default function App(){
   finally{setScanning(false);}
  };
  const selectPhoto=f=>{if(f)setPhoto({file:f,url:URL.createObjectURL(f),name:f.name});};
- const generate=async()=>{
-  if(!video||!photo||!faces.length)return;
-  setGenerating(true);setError('');setResult(null);
-  try{
-   const data=new FormData();data.append('video',video.file);data.append('face_image',photo.file);data.append('face_index',String(chosen));data.append('face_time',String(faces[chosen]?.time||0));data.append('resolution','1080p');
-   const response=await fetch('/api/generate',{method:'POST',body:data});
-   if(!response.ok)throw Error(response.status===404?'视频生成引擎尚未部署，当前已完成上传、识别和换脸素材选择。':'生成服务暂时不可用，请稍后重试。');
-   const payload=await response.json();if(payload.video_url)setResult(payload.video_url);else throw Error(payload.message||'生成服务未返回视频地址');
-  }catch(e){setError(e.message||'连接生成服务失败');}
-  finally{setGenerating(false);}
+ const freeEngineUrl='https://dearponie8-faceswapall.hf.space/?__theme=system';
+ const generate=()=>{
+  window.open(freeEngineUrl,'_blank','noopener,noreferrer');
+  setError('已打开免费云端换脸引擎。由于第三方网站与本项目相互隔离，请在新页面重新上传原视频和人物照片；生成完成后可下载 MP4。');
  };
  return <main className="app">
   <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>简单 · 直接 · 一键创作</small></div><span className="quality">1080P</span></header>
@@ -89,9 +83,9 @@ export default function App(){
    {photo?<div className="photochosen"><img src={photo.url}/><div><b>{photo.name}</b><small>替换人物照片</small></div><button onClick={()=>setPhoto(null)}>更换</button></div>:<button className="photobox" onClick={()=>photoInput.current?.click()}><ImagePlus/><b>点击上传新人物照片</b><span>尽量使用正面、清晰、光线充足的照片</span></button>}
   </section>
   <section className="step"><div className="stephead"><b><i>4</i> 生成视频</b><small>默认 1080P</small></div>
-   <button className="generate" disabled={!video||!faces.length||!photo||generating} onClick={generate}>{generating?<><LoaderCircle className="spin"/> 正在生成…</>:<><WandSparkles/> 生成视频</>}</button>
+   <button className="generate" onClick={generate}><ExternalLink/> 使用免费云端 AI 引擎</button>
    {error&&<div className="error">{error}</div>}
-   <p className="disclaimer">视频生成需要连接云端 AI 推理引擎。人脸检测在浏览器本地完成；生成服务未就绪时会明确提示，不会显示虚假的完成结果。</p>
+   <p className="disclaimer">免费引擎由 Hugging Face 社区 Space 提供。上传的视频和照片会发送到第三方服务处理；免费额度、排队和服务可用性由该 Space 运营者决定。</p>
   </section>
   {result&&<section className="step"><div className="stephead"><b><i>5</i> 保存视频</b><small><CheckCircle2 size={14}/> 已完成</small></div><video className="resultvideo" src={result} controls playsInline/><a className="download" href={result} download><Download/> 保存视频</a></section>}
   <footer>AI VIDEO STUDIO <span>独立项目</span></footer>
