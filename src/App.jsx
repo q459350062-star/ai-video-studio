@@ -29,13 +29,13 @@ function seekVideo(video,seconds){
   const cleanup=()=>{clearTimeout(timer);video.removeEventListener('seeked',done);video.removeEventListener('error',fail);};
   const done=()=>{cleanup();resolve();};
   const fail=()=>{cleanup();reject(new Error('视频定位失败，请重新上传或转换视频格式'));};
-  timer=setTimeout(()=>{cleanup();reject(new Error('视频定位超时，请缩短视频或重新上传'));},5000);
+  timer=setTimeout(()=>{cleanup();reject(new Error('视频帧读取超时。iPhone Safari 可能尚未解码视频，请先播放视频几秒后重新识别'));},12000);
   video.addEventListener('seeked',done,{once:true});video.addEventListener('error',fail,{once:true});
   try{video.currentTime=seconds;}catch(error){cleanup();reject(error);}
  });
 }
 export default function App(){
- const videoInput=useRef(null),photoInput=useRef(null),videoEl=useRef(null);
+ const videoInput=useRef(null),photoInput=useRef(null),videoEl=useRef(null),scanLock=useRef(false);
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0),[photo,setPhoto]=useState(null);
  const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后自动识别人脸，识别结果可点选');
  const [generating,setGenerating]=useState(false),[jobMessage,setJobMessage]=useState('等待开始'),[result,setResult]=useState(null),[error,setError]=useState('');
@@ -48,23 +48,17 @@ export default function App(){
   setVideo({file:f,url:URL.createObjectURL(f)});setFaces([]);setChosen(0);setPhoto(null);setResult(null);setError('');setScanMessage('视频已上传，准备自动识别人脸…');
  };
  const scan=async()=>{
-  const v=videoEl.current;if(!v||scanning)return;
-  setScanning(true);setFaces([]);setError('');setScanMessage('正在加载识别模型…');
+  const v=videoEl.current;if(!v||scanLock.current)return;
+  scanLock.current=true;setScanning(true);setFaces([]);setError('');setScanMessage('正在加载识别模型…');
   const previousTime=v.currentTime,wasPlaying=!v.paused;
   try{
    v.pause();const d=await detector();
-   if(v.readyState<2)await new Promise((resolve,reject)=>{
-    let timer;const cleanup=()=>{clearTimeout(timer);v.removeEventListener('loadeddata',done);v.removeEventListener('error',fail);};
-    const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error('视频读取失败，请重新上传视频'));};
-    timer=setTimeout(()=>{cleanup();reject(new Error('视频加载超时，请检查 Safari 播放权限或重新选择视频'));},20000);
-    v.addEventListener('loadeddata',done,{once:true});v.addEventListener('error',fail,{once:true});
-   });
    const duration=v.duration;if(!Number.isFinite(duration)||duration<=0||!v.videoWidth||!v.videoHeight)throw Error('无法读取视频时长或画面尺寸');
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
    canvas.width=Math.min(960,v.videoWidth);canvas.height=Math.max(1,Math.round(canvas.width*v.videoHeight/v.videoWidth));
    const samples=Math.min(60,Math.max(1,Math.ceil(duration/1.5))),found=[];
    for(let i=0;i<samples;i++){
-    const sec=samples===1?0:Math.min(duration-.05,duration*i/samples);await seekVideo(v,Math.max(0,sec));
+    const sec=samples===1?Math.min(.15,duration*.5):Math.min(duration-.05,Math.max(.1,duration*i/samples));await seekVideo(v,Math.max(0,sec));
     ctx.drawImage(v,0,0,canvas.width,canvas.height);
     const detections=d.detect(canvas).detections||[];
     detections.forEach((item,faceOrder)=>{
@@ -85,7 +79,7 @@ export default function App(){
   finally{
    try{await seekVideo(v,Math.min(previousTime,Math.max(0,(v.duration||1)-.05)));}catch{}
    if(wasPlaying){try{await v.play();}catch{}}
-   setScanning(false);
+   scanLock.current=false;setScanning(false);
   }
  };
  const selectPhoto=f=>{if(!f)return;if(!f.type.startsWith('image/')){setError('请选择 JPG 或 PNG 图片');return;}setPhoto({file:f,url:URL.createObjectURL(f),name:f.name});setResult(null);setError('');};
