@@ -10,17 +10,25 @@ let detectorTask;
 async function detector(){
  if(!detectorTask){
   detectorTask=(async()=>{
-   const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
-   return FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.55});
-  })();
+   if(!('WebAssembly' in window))throw new Error('当前浏览器不支持 WebAssembly，请使用最新版 Safari');
+   let visionError;
+   for(const wasmRoot of ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm','https://unpkg.com/@mediapipe/tasks-vision@0.10.22/wasm']){
+    try{return await FilesetResolver.forVisionTasks(wasmRoot);}catch(error){visionError=error;}
+   }
+   throw new Error('识别运行组件加载失败（jsDelivr / unpkg）：'+(visionError?.message||String(visionError)));
+  })().then(async vision=>{
+   let modelError;
+   for(const modelAssetPath of ['https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite','https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite']){
+    try{return await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.45});}catch(error){modelError=error;}
+   }
+   throw new Error('人脸模型下载或初始化失败（Hugging Face / Google 模型源）：'+(modelError?.message||String(modelError)));
+  });
  }
  try{return await detectorTask;}catch(error){detectorTask=null;throw error;}
 }
 function readableError(error){
- if(error instanceof Error&&error.message)return error.message;
- if(typeof error==='string'&&error.trim())return error;
- if(error&&typeof error==='object'&&typeof error.message==='string'&&error.message)return error.message;
- return '操作未能完成，请检查网络后重试。';
+ const message=error instanceof Error?error.message:(typeof error==='string'?error:(error?.message||''));
+ return message||'未知错误（浏览器未返回错误详情）。请重新加载页面后重试。';
 }
 function seekVideo(video,seconds){
  return new Promise((resolve,reject)=>{
@@ -50,15 +58,17 @@ export default function App(){
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanLock.current)return;
   scanLock.current=true;setScanning(true);setFaces([]);setError('');setScanMessage('正在加载识别模型…');
-  const previousTime=v.currentTime,wasPlaying=!v.paused;
+  const previousTime=v.currentTime,wasPlaying=!v.paused;let stage='准备视频解码';
   try{
-   v.pause();const d=await detector();
+   v.pause();
+   if(v.readyState<2){stage='等待视频首帧解码';await new Promise((resolve,reject)=>{let timer;const cleanup=()=>{clearTimeout(timer);v.removeEventListener('loadeddata',done);v.removeEventListener('error',fail);};const done=()=>{cleanup();resolve();};const fail=()=>{cleanup();reject(new Error('Safari 无法解码该视频，请尝试 MP4（H.264）格式'));};v.addEventListener('loadeddata',done,{once:true});v.addEventListener('error',fail,{once:true});timer=setTimeout(()=>{cleanup();reject(new Error('视频首帧解码超时，请先点播放等待画面出现，再点重新识别'));},15000);if(v.readyState>=2)done();});}
+   stage='加载人脸识别组件和模型';const d=await detector();
    const duration=v.duration;if(!Number.isFinite(duration)||duration<=0||!v.videoWidth||!v.videoHeight)throw Error('无法读取视频时长或画面尺寸');
-   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   stage='创建视频识别画布';const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('浏览器无法创建 Canvas 画布');
    canvas.width=Math.min(960,v.videoWidth);canvas.height=Math.max(1,Math.round(canvas.width*v.videoHeight/v.videoWidth));
    const samples=Math.min(60,Math.max(1,Math.ceil(duration/1.5))),found=[];
    for(let i=0;i<samples;i++){
-    const sec=samples===1?Math.min(.15,duration*.5):Math.min(duration-.05,Math.max(.1,duration*i/samples));await seekVideo(v,Math.max(0,sec));
+    stage='读取视频第 '+(i+1)+'/'+samples+' 帧';const sec=samples===1?Math.min(.15,duration*.5):Math.min(duration-.05,Math.max(.1,duration*i/samples));await seekVideo(v,Math.max(0,sec));
     ctx.drawImage(v,0,0,canvas.width,canvas.height);
     const detections=d.detect(canvas).detections||[];
     detections.forEach((item,faceOrder)=>{
@@ -75,7 +85,7 @@ export default function App(){
    for(const f of found){if(!unique.some(x=>Math.abs(x.time-f.time)<Math.max(2,duration*.08)&&Math.hypot(x.cx-f.cx,x.cy-f.cy)<.13))unique.push(f);if(unique.length===12)break;}
    unique.sort((a,b)=>a.time-b.time);setFaces(unique);setChosen(0);
    setScanMessage(unique.length?'识别完成，请选择目标人物':'没有识别到清晰人脸，请换一段正面清晰的视频');
-  }catch(e){setError('人脸识别失败：'+readableError(e));setScanMessage('识别失败，请点击重新识别');}
+  }catch(e){setError('人脸识别失败（'+stage+'）：'+readableError(e));setScanMessage('识别失败，请点击重新识别');}
   finally{
    try{await seekVideo(v,Math.min(previousTime,Math.max(0,(v.duration||1)-.05)));}catch{}
    if(wasPlaying){try{await v.play();}catch{}}
