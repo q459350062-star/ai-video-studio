@@ -7,28 +7,63 @@ import {Upload,UserRound,ImagePlus,Download,LoaderCircle,RefreshCw,CheckCircle2,
 const SPACE=FACE_SPACE;
 const SPACE_URL=FACE_SPACE_URL;
 let detectorTask;
+function errorDetail(error){
+ if(error instanceof Error&&error.message)return error.message;
+ if(typeof error==='string'&&error.trim())return error;
+ if(error&&typeof error==='object'){
+  const parts=[];
+  if(error.name)parts.push(String(error.name));
+  if(error.type)parts.push('事件类型 '+String(error.type));
+  if(error.target?.status)parts.push('HTTP '+error.target.status);
+  if(error.target?.statusText)parts.push(String(error.target.statusText));
+  if(error.message)parts.push(String(error.message));
+  if(parts.length)return parts.join('：');
+ }
+ return String(error);
+}
+async function loadFaceModel(url){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),25000);
+ try{
+  const response=await fetch(url,{mode:'cors',cache:'force-cache',signal:controller.signal});
+  if(!response.ok)throw new Error('模型服务器返回 HTTP '+response.status+' '+response.statusText);
+  const bytes=await response.arrayBuffer();
+  if(bytes.byteLength<100000)throw new Error('模型文件不完整：仅收到 '+bytes.byteLength+' 字节');
+  return new Uint8Array(bytes);
+ }catch(error){
+  if(error?.name==='AbortError')throw new Error('模型下载超时（25 秒）');
+  if(error instanceof TypeError)throw new Error('浏览器无法读取模型文件，可能是模型源跨域或连接被拦截：'+error.message);
+  throw error;
+ }finally{clearTimeout(timer);}
+}
 async function detector(){
  if(!detectorTask){
   detectorTask=(async()=>{
    if(!('WebAssembly' in window))throw new Error('当前浏览器不支持 WebAssembly，请使用最新版 Safari');
-   let visionError;
+   let vision,visionError;
    for(const wasmRoot of ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm','https://unpkg.com/@mediapipe/tasks-vision@0.10.22/wasm']){
-    try{return await FilesetResolver.forVisionTasks(wasmRoot);}catch(error){visionError=error;}
+    try{vision=await FilesetResolver.forVisionTasks(wasmRoot);break;}
+    catch(error){visionError=errorDetail(error);}
    }
-   throw new Error('识别运行组件加载失败（jsDelivr / unpkg）：'+(visionError?.message||String(visionError)));
-  })().then(async vision=>{
-   let modelError;
-   for(const modelAssetPath of ['https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite','https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite']){
-    try{return await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.45});}catch(error){modelError=error;}
+   if(!vision)throw new Error('识别运行组件加载失败：'+(visionError||'两个 CDN 均不可用'));
+   const modelUrls=[
+    'https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite',
+    'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
+   ];
+   const failures=[];
+   for(const url of modelUrls){
+    try{
+     const modelAssetBuffer=await loadFaceModel(url);
+     return await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.45});
+    }catch(error){failures.push(new URL(url).hostname+'：'+errorDetail(error));}
    }
-   throw new Error('人脸模型下载或初始化失败（Hugging Face / Google 模型源）：'+(modelError?.message||String(modelError)));
-  });
+   throw new Error('两个模型源均未能加载。'+failures.join('；'));
+  })();
  }
  try{return await detectorTask;}catch(error){detectorTask=null;throw error;}
 }
 function readableError(error){
- const message=error instanceof Error?error.message:(typeof error==='string'?error:(error?.message||''));
- return message||'未知错误（浏览器未返回错误详情）。请重新加载页面后重试。';
+ return errorDetail(error)||'未知错误（浏览器未返回错误详情）。请重新加载页面后重试。';
 }
 function seekVideo(video,seconds){
  return new Promise((resolve,reject)=>{
