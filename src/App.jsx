@@ -203,6 +203,16 @@ export default function App(){
    <p className="disclaimer">导出的 JSON 包含人脸截图和替换照片，请妥善保管。原视频不会上传。素材包不是成片，也不会伪造生成进度。</p>
    {generationMessage&&<div className={generationMessage.startsWith('素材包导出失败')?'error':'export-status'} role="status">{generationMessage}</div>}
   </section>
+  <section className="step">
+   <div className="stephead"><b><i>5</i> 在线 AI 人物替换（免费体验入口）</b><small>第三方服务 · 非本站引擎</small></div>
+   <p className="disclaimer">已筛选出可尝试的 Wan2.2 Animate 人物替换演示。它比单纯换脸更接近“换整个人并保留动作”。点击后会离开本站；你需要在第三方页面重新上传原视频和替换照片。上传前请确认素材有授权，并接受第三方处理及其隐私政策。</p>
+   <div className="enginehint"><AlertTriangle size={15}/><span>建议先用 2 秒短片测试。免费额度、排队和服务状态由第三方控制，不保证一直可用；部分演示使用运营者的云 API，不等于官方无限免费。本站不会自动把你的视频发送给这些网站。</span></div>
+   <a className="generate" href="https://huggingface.co/spaces/alexnasa/Wan2.2-Animate-ZEROGPU" target="_blank" rel="noreferrer">打开 Wan2.2 Animate 主试用入口 ↗</a>
+   <a className="rescan" href="https://huggingface.co/spaces/IA7Cast/Wan2.2-Animate" target="_blank" rel="noreferrer">备用入口：IA7Cast Wan2.2 Animate ↗</a>
+   <a className="rescan" href="https://huggingface.co/spaces/tddandroid/Wan2.2-Animate" target="_blank" rel="noreferrer">备用入口：tddandroid Wan2.2 Animate ↗</a>
+   <a className="rescan" href="https://wan2.video/zh/video-character-replacement" target="_blank" rel="noreferrer">中文操作说明：人物替换与遮罩选择 ↗</a>
+   <p className="disclaimer">注意：主入口是社区 ZeroGPU Space，页面显示的预计 GPU 时间会消耗共享额度；其他入口可能调用运营者的 DashScope API。若页面要求付款或绑定支付方式，请不要继续。</p>
+  </section>
   <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
  </main>;
 }
