@@ -1,0 +1,47 @@
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { randomUUID } from 'node:crypto';
+
+let client;
+function config() {
+  const required = ['S3_ENDPOINT','S3_BUCKET','S3_ACCESS_KEY_ID','S3_SECRET_ACCESS_KEY'];
+  const missing = required.filter(key => !process.env[key]);
+  if (missing.length) throw new Error('Object storage is not configured: ' + missing.join(', '));
+  return { bucket: process.env.S3_BUCKET, region: process.env.S3_REGION || 'auto' };
+}
+export function getS3() {
+  const cfg = config();
+  if (!client) client = new S3Client({
+    region: cfg.region,
+    endpoint: process.env.S3_ENDPOINT,
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+    credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY }
+  });
+  return client;
+}
+export function createAssetKey(kind, extension) {
+  return 'studio/' + kind + '/' + randomUUID() + '.' + extension;
+}
+export async function createUploadUrl(key, contentType) {
+  const { bucket } = config();
+  return getSignedUrl(getS3(), new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType }), { expiresIn: 600 });
+}
+export async function createDownloadUrl(key) {
+  const { bucket } = config();
+  return getSignedUrl(getS3(), new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
+}
+export async function saveRemoteResult(url, key) {
+  const { bucket } = config();
+  const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
+  if (!response.ok) throw new Error('Provider result download failed with HTTP ' + response.status);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > 1024 * 1024 * 1024) throw new Error('Provider result file size is invalid');
+  const contentType = response.headers.get('content-type') || 'video/mp4';
+  await getS3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }));
+  return { bytes: bytes.length, contentType };
+}
+export async function checkStorage() {
+  const { bucket } = config();
+  await getS3().send(new HeadBucketCommand({ Bucket: bucket }));
+  return true;
+}
