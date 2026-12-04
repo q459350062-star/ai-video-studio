@@ -44,3 +44,35 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published page and assets
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import urllib.request
+          from urllib.parse import urljoin
+
+          page = os.environ["PAGE_URL"]
+          def get(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "AI-Video-Studio-Smoke-Test/1.0"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  body = response.read()
+                  print(f"HTTP {response.status} | {response.headers.get('Content-Type')} | {len(body)} bytes | {url}")
+                  if response.status != 200 or not body:
+                      raise RuntimeError(f"Invalid response for {url}")
+                  return body
+
+          html = get(page).decode("utf-8", "replace")
+          if "<title>" not in html.lower() or 'id="root"' not in html:
+              raise RuntimeError("Published HTML is missing the page title or React root")
+          assets = sorted(set(re.findall(r'''(?:src|href)=["']([^"']*assets/[^"']+)["']''', html)))
+          if not any(x.endswith(".js") for x in assets):
+              raise RuntimeError("No JavaScript bundle found in published HTML")
+          if not any(x.endswith(".css") for x in assets):
+              raise RuntimeError("No CSS bundle found in published HTML")
+          for asset in assets:
+              get(urljoin(page, asset))
+          print(f"PASS: published HTML and {len(assets)} asset(s) are reachable")
+          PY
