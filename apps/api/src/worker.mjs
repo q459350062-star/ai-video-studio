@@ -61,14 +61,19 @@ async function processJob(job) {
   }
 }
 
-async function main() {
+export async function startWorker() {
   await ensureSchema();
-  process.stdout.write('AI Video Studio worker started\n');
+  process.stdout.write('AI Video Studio worker started\\n');
   while (true) {
     const job = await claimJob();
     if (job) await processJob(job);
     else await sleep(3000);
   }
 }
-main().catch(error => { process.stderr.write(String(error.stack || error) + '\n'); process.exitCode=1; }).finally(async () => { if (process.exitCode) await closePool(); });
-process.on('SIGTERM', async () => { await closePool(); process.exit(0); });
+
+if (process.env.RUN_WORKER === 'true') {
+  startWorker().catch(error => {
+    process.stderr.write(String(error.stack || error) + '\\n');
+    process.exitCode = 1;
+  });
+}
