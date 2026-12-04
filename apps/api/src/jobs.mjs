@@ -7,14 +7,14 @@ const MIME = {
   image: new Set(['image/jpeg','image/png','image/webp'])
 };
 const EXT = { 'video/mp4':'mp4','video/quicktime':'mov','image/jpeg':'jpg','image/png':'png','image/webp':'webp' };
-const MAX = { video: 100 * 1024 * 1024, image: 20 * 1024 * 1024 };
+const MAX = { video: 100 * 1024 * 1024, image: 10 * 1024 * 1024 };
 
 export async function beginUpload({ kind, contentType, size }) {
   if (!['video','image'].includes(kind) || !MIME[kind].has(contentType)) {
     const error = new Error('Unsupported media type'); error.status = 400; error.code = 'UNSUPPORTED_MEDIA_TYPE'; throw error;
   }
   if (!Number.isSafeInteger(size) || size < 1 || size > MAX[kind]) {
-    const error = new Error(kind === 'video' ? 'Video must be between 1 byte and 100 MB' : 'Image must be between 1 byte and 20 MB');
+    const error = new Error(kind === 'video' ? 'Video must be between 1 byte and 100 MB' : 'Image must be between 1 byte and 10 MB');
     error.status = 400; error.code = 'INVALID_FILE_SIZE'; throw error;
   }
   const key = createAssetKey(kind, EXT[contentType]);
@@ -35,6 +35,7 @@ export async function createJob(input) {
     throw Object.assign(new Error('Invalid Kling generation settings'), { status:400, code:'INVALID_OPTIONS' });
   }
   if (provider === 'kling-motion' && !process.env.KLING_API_KEY) throw Object.assign(new Error('Kling API is not configured'), { status:503, code:'PROVIDER_NOT_CONFIGURED' });
+  if (provider === 'seedance') throw Object.assign(new Error('Seedance 2.0/2.5 does not directly accept real-person face reference assets. Authorized portrait-asset workflow is not implemented in this studio yet.'), { status:422, code:'UNSUPPORTED_REAL_FACE_WORKFLOW' });
   if (provider === 'seedance' && (!process.env.SEEDANCE_API_KEY || !process.env.SEEDANCE_MODEL)) throw Object.assign(new Error('Seedance API key/model is not configured'), { status:503, code:'PROVIDER_NOT_CONFIGURED' });
   const id = randomUUID();
   const options = { resolution, characterOrientation, audio, model: provider === 'seedance' ? process.env.SEEDANCE_MODEL : undefined };
