@@ -31,7 +31,7 @@ test('four-step workflow shows replacement photo and generation gates', async ({
   await expect(kling).toHaveAttribute('aria-pressed', 'true');
   await seedance.click();
   await expect(seedance).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText(/Seedance 2.0\/2.5 官方文档限制/)).toBeVisible();
+  await expect(page.getByText(/Seedance 2.0\\/2.5 不支持直接输入/)).toBeVisible();
   await kling.click();
   await expect(kling).toHaveAttribute('aria-pressed', 'true');
   const dimensions = await page.evaluate(() => ({
