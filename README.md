@@ -30,3 +30,13 @@ npm run test:e2e
 ```
 
 CI 在 WebKit 中实际初始化 MediaPipe FaceDetector、执行空白画布推理，并检查本地模型与 WASM 文件可用性。该自动化测试验证运行组件初始化，不替代不同 iPhone 视频格式的实机兼容性测试。
+
+## 完整系统架构
+
+当前线上页面仍是视频人脸识别工具；完整 AI Video Studio 的目标架构、API 契约和 AI 引擎接入规范已单独整理：
+
+- [系统总架构](docs/ARCHITECTURE.md)
+- [API 契约](docs/API.md)
+- [AI 引擎接入规范](docs/PROVIDERS.md)
+
+注意：以上文档是实施蓝图，不代表 Kling、Seedance、数字人或声音克隆已经接通。
