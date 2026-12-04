@@ -92,7 +92,7 @@ test('Seedance real-person replacement jobs are blocked until authorized portrai
   const token=await login();
   const response=await fetch(base+'/v1/jobs',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({
     provider:'seedance',sourceKey:'studio/video/123e4567-e89b-12d3-a456-426614174000.mp4',
-    imageKey:'studio/image/123e4567-e89b-12d3-a456-426614174000.jpg',prompt:'replace person',authorizedUse:true
+    imageKey:'studio/image/123e4567-e89b-12d3-a456-426614174000.jpg',prompt:'replace person',duration:5,targetFace:{time:5,x:0.5,y:0.5},authorizedUse:true
   })});
   assert.equal(response.status,422);
   assert.equal((await response.json()).error.code,'UNSUPPORTED_REAL_FACE_WORKFLOW');
