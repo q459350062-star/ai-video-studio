@@ -1,0 +1,84 @@
+name: Test real Wan2.2 Animate MP4 generation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/test-wan22-sample-generation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg and Gradio client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade gradio_client huggingface_hub
+      - name: Generate a 2-second public sample (no user media, no token)
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          from gradio_client import Client, handle_file
+
+          space = "alexnasa/Wan2.2-Animate-ZEROGPU"
+          video = hf_hub_download(repo_id=space, repo_type="space", filename="examples/okay.mp4")
+          image = hf_hub_download(repo_id=space, repo_type="space", filename="examples/amber.png")
+          print("Using only the Space author's public demo assets.")
+          print("Connecting to live public Gradio endpoint /animate_scene.")
+          client = Client(space, verbose=True)
+          result = client.predict(
+              handle_file(video),
+              2,
+              handle_file(image),
+              "Character Swap",
+              "Low Res",
+              api_name="/animate_scene",
+          )
+          print("Returned output types:", [type(x).__name__ for x in result])
+          first = result[0] if isinstance(result, (list, tuple)) else result
+          candidates = []
+          if isinstance(first, str):
+              candidates.append(first)
+          elif isinstance(first, dict):
+              for key in ("path", "url"):
+                  if first.get(key):
+                      candidates.append(first[key])
+          output = next((Path(p) for p in candidates if p and Path(p).is_file()), None)
+          if output is None:
+              raise RuntimeError("The live API did not return a locally downloadable MP4 path: " + repr(first))
+          dest = Path("wan22-public-sample.mp4")
+          dest.write_bytes(output.read_bytes())
+          probe = subprocess.run(
+              ["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
+               "-show_entries", "stream=codec_type,codec_name,width,height", "-of", "json", str(dest)],
+              check=True, capture_output=True, text=True,
+          )
+          metadata = json.loads(probe.stdout)
+          streams = metadata.get("streams", [])
+          if not any(s.get("codec_type") == "video" for s in streams):
+              raise RuntimeError("Output has no video stream.")
+          duration = float(metadata.get("format", {}).get("duration", 0))
+          if duration <= 0:
+              raise RuntimeError("Output duration is zero.")
+          print("REAL MP4 GENERATED AND FFPROBE VERIFIED")
+          print(json.dumps(metadata, ensure_ascii=False, indent=2))
+          print("Output size:", dest.stat().st_size)
+          PY
+      - name: Upload verified sample MP4
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wan22-public-sample-mp4
+          path: wan22-public-sample.mp4
+          retention-days: 3
