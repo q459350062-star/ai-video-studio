@@ -30,10 +30,12 @@ export async function ensureSchema() {
       error_code TEXT,
       error_message TEXT,
       attempts INTEGER NOT NULL DEFAULT 0,
+      error_count INTEGER NOT NULL DEFAULT 0,
       locked_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE studio_jobs ADD COLUMN IF NOT EXISTS error_count INTEGER NOT NULL DEFAULT 0;
     CREATE INDEX IF NOT EXISTS studio_jobs_queue_idx ON studio_jobs(status, created_at);
     CREATE UNIQUE INDEX IF NOT EXISTS studio_jobs_provider_task_idx ON studio_jobs(provider, provider_task_id) WHERE provider_task_id IS NOT NULL;
   `);
