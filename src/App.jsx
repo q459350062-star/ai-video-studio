@@ -87,6 +87,8 @@ export default function App(){
   const apiBase=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
   if(!apiBase){setGenerationMessage('后端 API 尚未部署或未设置 VITE_API_BASE_URL。前端不会伪造生成进度。');return;}
   if(!consent){setGenerationMessage('请先确认你拥有原视频和替换人物肖像的使用授权。');return;}
+  const sourceDuration=videoEl.current?.duration;
+  if(!Number.isFinite(sourceDuration)||sourceDuration<3||sourceDuration>30){setGenerationMessage('Kling Motion Control 要求原视频时长为 3–30 秒。请先剪辑视频后再上传。');return;}
   setGenerationMessage('正在连接视频生成服务…');setGenerationJob(null);setResultUrl('');
   try{
    let token=apiToken;
@@ -113,7 +115,7 @@ export default function App(){
    const imageKey=await upload('image',replacement.file);
    setGenerationMessage('正在创建 Kling Motion Control 任务…');
    const created=await fetch(apiBase+'/v1/jobs',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({
-    provider:'kling-motion',sourceKey,imageKey,prompt:'Replace the selected person with the authorized person in the reference image. Preserve the original reference video motion, timing, body movement and framing as closely as possible.',duration:videoEl.current?.duration,resolution:'1080p',characterOrientation:'video',audio:'original',authorizedUse:true
+    provider:'kling-motion',sourceKey,imageKey,prompt:'Replace the selected person with the authorized person in the reference image. Preserve the original reference video motion, timing, body movement and framing as closely as possible.',duration:sourceDuration,resolution:'1080p',characterOrientation:'video',audio:'original',authorizedUse:true
    })});
    const createdBody=await created.json();
    if(!created.ok)throw new Error(createdBody.error?.message||'生成任务创建失败');
