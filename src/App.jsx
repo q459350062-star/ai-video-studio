@@ -186,7 +186,7 @@ export default function App(){
   </section>
   <section className="step">
    <div className="stephead"><b><i>4</i> 生成替换视频</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
-   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={requestGeneration}><Clapperboard size={17}/> 检查素材并生成视频</button>
+   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={requestGeneration}><Clapperboard size={17}/> 生成视频</button>
    <div className="enginehint"><AlertTriangle size={15}/><span>生成引擎尚未连接：Kling Motion Control / Seedance 尚未完成 API 凭据配置与真实任务验证。当前不会伪造生成进度或成片。</span></div>
    {generationMessage&&<div className="error" role="status">{generationMessage}</div>}
   </section>
