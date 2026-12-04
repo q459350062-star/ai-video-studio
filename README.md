@@ -40,3 +40,12 @@ CI 在 WebKit 中实际初始化 MediaPipe FaceDetector、执行空白画布推�
 - [AI 引擎接入规范](docs/PROVIDERS.md)
 
 注意：以上文档是实施蓝图，不代表 Kling、Seedance、数字人或声音克隆已经接通。
+
+### API foundation (early implementation)
+
+An isolated Node.js API package now exists at `apps/api` with:
+- `GET /health/live` — process liveness.
+- `GET /health/ready` — reports missing database/queue dependencies as not ready.
+- `GET /v1/providers` — capability registry; Kling and Seedance remain `not_configured` until real credentials and provider validation are supplied.
+
+Run locally with `cd apps/api && npm start`. These endpoints are a tested foundation only: project persistence, authentication, uploads, job queue, media workers, and provider submissions are not implemented yet. Root CI runs API smoke tests alongside face utility tests.
