@@ -67,3 +67,25 @@ Checked on 2026-12-04:
 - **Alternative — tddandroid/Wan2.2-Animate:** Space page reported “Running”. Its source also uploads the image/video to OSS and calls the operator-configured DashScope API. Treat it as a fallback only; do not assume the visitor receives unlimited free generation.
 
 A Space showing “Running” confirms the app is hosted, not that a specific generation request will succeed or that its operator quota is available. Recheck status and the current app's own notices before uploading.
+
+## Correction and current implementation decision (2026-12-04)
+
+The project now embeds the primary community Space directly in Step 5 using its public Gradio host:
+`https://alexnasa-wan2-2-animate-zerogpu.hf.space/`.
+The user must still upload the source video and reference image inside that third-party frame. The local face selection is not passed to the remote app. A separate-open link remains as fallback if the iframe is blocked by Safari or the host.
+
+The primary Space's current source confirms:
+- Default mode is Character Swap; Pose Retarget is a different task.
+- Video duration selector is 2–20 seconds; start at 2 seconds.
+- Low Res renders 360×640 portrait or 640×360 landscape; Medium Res is 480×832 or 832×480.
+- The UI has an Advanced Masking dialog using SAM2 point prompts. Include points mark the target; Exclude points mark areas/persons to keep out of the mask.
+- It extracts the source audio and remuxes it into the final MP4 with AAC when audio exists.
+- It downloads model weights at startup (including the 14B Animate checkpoint) and has large/xlarge ZeroGPU functions. Its 2-second Low Res display estimate is about 110 GPU seconds before accounting for hardware size/quota multipliers. Do not promise that every user can run it within their remaining daily quota.
+- The Space is currently marked "Running on Zero" on its HF source page, but that does not guarantee a generation will complete.
+
+Alternative quality/access:
+- ModelScope lists an official Wan-AI/Wan2.2-Animate Studio; the project links it as an alternate entry, but its live generation availability must be checked by the user at opening time.
+- IA7Cast is a community fallback. Its source uses OSS upload and operator-configured DashScope; do not describe it as guaranteed free.
+- Removed tddandroid as a recommended fallback because current third-party evidence indicates its Space may be CPU Basic rather than a suitable 14B GPU runtime. Never present it as a reliable GPU path without re-verification.
+
+Important: the current web app still has a local preparation workflow and an embedded third-party inference workspace. It is not a unified authenticated backend. The embed sends files to the Space only when the user uploads them within the embedded UI. No local face selection, face image or source video is silently transmitted.
