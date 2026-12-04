@@ -1,4 +1,4 @@
-// One-time public-sample live generation smoke test; gated by [wan-live-smoke].
+// One-time public-sample live generation smoke test; gated by [wan-live-smoke]. Re-run after harness fix.
 import { Client, handle_file } from '@gradio/client';
 import {
   WAN_SPACE, WAN_SPACE_URL, findVideoEndpoint, findVideoUrl, buildWanPayload
