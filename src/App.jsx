@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {FaceDetector,FilesetResolver} from '@mediapipe/tasks-vision';
-import {Upload,UserRound,LoaderCircle,RefreshCw,CheckCircle2} from 'lucide-react';
+import {Upload,UserRound,LoaderCircle,RefreshCw,CheckCircle2,ImagePlus,Clapperboard,AlertTriangle} from 'lucide-react';
 import {clusterDetections,formatFaceTime} from './face-utils.js';
 
 let detectorTask;
@@ -60,14 +60,27 @@ function seekVideo(video,seconds){
 export default function App(){
  const videoInput=useRef(null),videoEl=useRef(null),scanLock=useRef(false);
  const [video,setVideo]=useState(null),[faces,setFaces]=useState([]),[chosen,setChosen]=useState(0);
+ const photoInput=useRef(null);
+ const [replacement,setReplacement]=useState(null),[generationMessage,setGenerationMessage]=useState('');
  const [scanning,setScanning]=useState(false),[scanMessage,setScanMessage]=useState('上传视频后自动扫描画面中的人脸');
  const [error,setError]=useState('');
  useEffect(()=>()=>{if(video?.url)URL.revokeObjectURL(video.url);},[video?.url]);
+ useEffect(()=>()=>{if(replacement?.url)URL.revokeObjectURL(replacement.url);},[replacement?.url]);
  const selectVideo=file=>{
   if(!file)return;
   if(!file.type.startsWith('video/')){setError('请选择视频文件');return;}
-  setVideo({file,url:URL.createObjectURL(file)});setFaces([]);setChosen(0);setError('');
+  setVideo({file,url:URL.createObjectURL(file)});setFaces([]);setChosen(0);setReplacement(null);setGenerationMessage('');setError('');
   setScanMessage('视频已上传，正在准备识别…');
+ };
+ const selectReplacement=file=>{
+  if(!file)return;
+  if(!file.type.startsWith('image/')){setError('请选择 JPG、PNG 或 WebP 人物照片');return;}
+  if(file.size>20*1024*1024){setError('替换照片不能超过 20 MB');return;}
+  setReplacement({file,url:URL.createObjectURL(file)});setGenerationMessage('');setError('');
+ };
+ const requestGeneration=()=>{
+  if(!video||!faces.length||!faces[chosen]||!replacement)return;
+  setGenerationMessage('素材检查已完成，但视频生成引擎尚未接入并验证。Kling Motion Control / Seedance 暂不能生成真实成片。');
  };
  const scan=async()=>{
   const v=videoEl.current;if(!v||scanLock.current)return;
@@ -149,21 +162,34 @@ export default function App(){
   }
  };
  return <main className="app face-only">
-  <header><div className="brandmark">✦</div><div className="brandname">VIDEO FACE SCANNER<small>本地视频 · 本地识别 · 不上传云端</small></div><span className="quality">人脸识别</span></header>
-  <section className="intro"><span>VIDEO FACE SCANNER</span><h1>识别视频中的<em>所有人脸</em></h1><p>上传视频后自动扫描画面，提取人脸缩略图。点击缩略图即可选择目标人物。视频和识别均在当前设备浏览器中处理。</p></section>
+  <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>视频分析 · 人物替换 · AI 视频生成</small></div><span className="quality">四步工作流</span></header>
+  <section className="intro"><span>AI VIDEO WORKFLOW</span><h1>从原视频到<em>人物替换</em></h1><p>上传原视频、选择目标人物、添加替换照片，再进入生成步骤。当前素材仅在本机预览；生成引擎接入后才能提交生成任务。</p></section>
   <section className="step">
-   <div className="stephead"><b><i>1</i> 上传视频</b><small>MP4 / MOV</small></div>
-   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline muted preload="auto" onLoadedData={()=>{if(!scanLock.current)scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setError('');setScanMessage('上传视频后自动扫描画面中的人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
+   <div className="stephead"><b><i>1</i> 上传原视频</b><small>MP4 / MOV</small></div>
+   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline muted preload="auto" onLoadedData={()=>{if(!scanLock.current)scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setReplacement(null);setGenerationMessage('');setError('');setScanMessage('上传视频后自动扫描画面中的人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
    <input ref={videoInput} hidden type="file" accept="video/mp4,video/quicktime,video/*" onChange={e=>selectVideo(e.target.files?.[0])}/>
   </section>
   <section className="step">
    <div className="stephead"><b><i>2</i> 识别人脸并选择</b><small>{faces.length?faces.length+' 个候选':''}</small></div>
    <div className="scanstate">{scanning?<><LoaderCircle className="spin"/>{scanMessage}</>:<><UserRound/>{scanMessage}</>}</div>
-   {faces.length>0&&<div className="facegrid">{faces.map((face,i)=><button key={i} className={'face '+(chosen===i?'selected':'')} onClick={()=>setChosen(i)}><img src={face.url} alt={'人脸候选 '+(i+1)}/><span>{chosen===i?'✓ 已选择':'人物 '+(i+1)}</span><small className="face-time">{formatFaceTime(face.time)}</small></button>)}</div>}
+   {faces.length>0&&<div className="facegrid">{faces.map((face,i)=><button key={i} className={'face '+(chosen===i?'selected':'')} onClick={()=>{setChosen(i);setGenerationMessage('');}}><img src={face.url} alt={'人脸候选 '+(i+1)}/><span>{chosen===i?'✓ 已选择':'人物 '+(i+1)}</span><small className="face-time">{formatFaceTime(face.time)}</small></button>)}</div>}
    {video&&!scanning&&<button className="rescan" onClick={scan}><RefreshCw size={14}/> 重新识别</button>}
    {error&&<div className="error">{error}</div>}
-   {faces.length>0&&<div className="selected-summary"><CheckCircle2 size={15}/> 当前选择：人物 {chosen+1}</div>}
+   {faces.length>0&&<div className="selected-summary"><CheckCircle2 size={15}/> 当前选择：人物 {chosen+1}，将替换此人物</div>}
   </section>
-  <footer>VIDEO FACE SCANNER <span>只识别视频人脸 · 不生成或上传视频</span></footer>
+  <section className="step">
+   <div className="stephead"><b><i>3</i> 添加替换人物照片</b><small>JPG / PNG / WebP · 最大 20 MB</small></div>
+   {!replacement?<button className="photobox" disabled={!faces.length} onClick={()=>photoInput.current?.click()}><ImagePlus/><b>{faces.length?'点击上传替换人物照片':'请先完成第二步并选择目标人物'}</b><span>建议上传正脸、光线清晰的人物照片</span></button>:<div className="photochosen"><img src={replacement.url} alt="替换人物照片预览"/><div><b>{replacement.file.name}</b><small>已添加替换照片 · 将用于替换人物 {chosen+1}</small></div><button onClick={()=>photoInput.current?.click()}>更换照片</button></div>}
+   <input ref={photoInput} id="replacement-photo-input" hidden type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={e=>selectReplacement(e.target.files?.[0])}/>
+   {replacement&&<button className="rescan" onClick={()=>{setReplacement(null);setGenerationMessage('');if(photoInput.current)photoInput.current.value='';}}>移除照片</button>}
+   <p className="disclaimer">请使用你本人或已获得授权的人物照片。照片当前仅在本机预览，尚未上传至生成服务。</p>
+  </section>
+  <section className="step">
+   <div className="stephead"><b><i>4</i> 生成替换视频</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
+   <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={requestGeneration}><Clapperboard size={17}/> 检查素材并生成视频</button>
+   <div className="enginehint"><AlertTriangle size={15}/><span>生成引擎尚未连接：Kling Motion Control / Seedance 尚未完成 API 凭据配置与真实任务验证。当前不会伪造生成进度或成片。</span></div>
+   {generationMessage&&<div className="error" role="status">{generationMessage}</div>}
+  </section>
+  <footer>AI VIDEO STUDIO <span>先选目标人物，再上传替换照片</span></footer>
  </main>;
 }
