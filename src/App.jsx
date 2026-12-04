@@ -39,7 +39,8 @@ async function detector(){
    const model=await fetchChecked(modelUrl,100000);
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',model)),b=>b.toString(16).padStart(2,'0')).join('');
    if(hash!==MODEL_SHA256)throw new Error('人脸模型完整性校验失败，文件哈希不匹配');
-   return FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetBuffer:model,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.45});
+   // Explicitly allow multiple faces in the same frame; MediaPipe's default can be only one.
+   return FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetBuffer:model,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.35,maxResults:10});
   })();
  }
  try{return await detectorTask;}catch(error){detectorTask=null;throw error;}
@@ -112,7 +113,7 @@ export default function App(){
     }
     setScanMessage('正在识别视频画面… '+Math.round((i+1)/samples*100)+'%');
    }
-   const unique=clusterDetections(found);setFaces(unique);setChosen(0);
+   const unique=clusterDetections(found,12,.09);setFaces(unique);setChosen(0);
    setScanMessage(unique.length?'识别完成，共找到 '+unique.length+' 个不同位置的人脸':'没有识别到清晰人脸，请换一段人物正面清晰的视频');
   }catch(e){setError('人脸识别失败（'+stage+'）：'+errorDetail(e));setScanMessage('识别失败，可以点击重新识别');}
   finally{
