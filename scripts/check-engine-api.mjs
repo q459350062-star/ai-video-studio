@@ -1,34 +1,25 @@
 import { Client } from '@gradio/client';
+import { findVideoEndpoint, parameterDescription } from '../src/gradio-adapter.js';
 
-const space = 'dearPonie8/FaceSwapAll';
-const client = await Client.connect(space, {
-  status_callback: (status) => console.log('[Hugging Face Space]', status?.status || '', status?.message || '')
-});
-const api = await client.view_api();
-const endpoints = [
-  ...Object.entries(api?.named_endpoints || {}),
-  ...Object.entries(api?.unnamed_endpoints || {})
-];
-const summary = endpoints.map(([name, spec]) => ({
-  name,
-  inputs: (spec?.parameters || []).map(p => ({
-    label: p?.label,
-    component: p?.component,
-    type: p?.type
-  })),
-  outputs: (spec?.returns || []).map(p => ({
-    label: p?.label,
-    component: p?.component,
-    type: p?.type
-  }))
-}));
-console.log(JSON.stringify(summary, null, 2));
-const hasVideoSwap = summary.some(endpoint =>
-  endpoint.inputs.some(p => /image/i.test([p.label,p.component,p.type].filter(Boolean).join(' '))) &&
-  endpoint.inputs.some(p => /video/i.test([p.label,p.component,p.type].filter(Boolean).join(' '))) &&
-  endpoint.outputs.some(p => /video|file/i.test([p.label,p.component,p.type].filter(Boolean).join(' ')))
-);
-if (!hasVideoSwap) {
-  throw new Error('No public image + video -> video API endpoint was found in the Space.');
+async function inspectSpace(space, label, required) {
+  try {
+    const client = await Client.connect(space, {
+      status_callback: status => console.log('[' + label + ']', status?.status || '', status?.message || '')
+    });
+    const api = await client.view_api();
+    const entry = findVideoEndpoint(api);
+    if (!entry) throw new Error('No public image + video -> video endpoint found.');
+    const [name, spec] = entry;
+    console.log('PASS: ' + label + ' video endpoint ' + name);
+    console.log('Inputs: ' + (spec.parameters || []).map(parameterDescription).join(' | '));
+    console.log('Outputs: ' + (spec.returns || []).map(parameterDescription).join(' | '));
+    return true;
+  } catch (error) {
+    if (required) throw error;
+    console.warn('WARN: ' + label + ' API schema could not be confirmed during this run: ' + (error?.message || error));
+    return false;
+  }
 }
-console.log('PASS: a public video face-swap API endpoint is available.');
+
+await inspectSpace('dearPonie8/FaceSwapAll', 'FaceSwapAll', true);
+await inspectSpace('alexnasa/Wan2.2-Animate-ZEROGPU', 'Wan2.2 Animate', false);
