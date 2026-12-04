@@ -100,6 +100,10 @@ export default function App(){
     token=loginBody.token;setApiToken(token);setApiPassword('');
    }
    const auth={authorization:'Bearer '+token};
+   const registryResponse=await fetch(apiBase+'/v1/providers');
+   const registry=await registryResponse.json();
+   const klingProvider=registry.providers?.find(item=>item.id==='kling-motion');
+   if(!registryResponse.ok||klingProvider?.status!=='configured_pending_validation')throw new Error('服务器尚未配置 KLING_API_KEY，已停止上传，未提交任何生成任务。');
    const upload=async(kind,file)=>{
     const contentType=file.type||(kind==='video'?(file.name.toLowerCase().endsWith('.mov')?'video/quicktime':'video/mp4'):'image/jpeg');
     const ticket=await fetch(apiBase+'/v1/uploads',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({kind,contentType,size:file.size})});
