@@ -9,6 +9,6 @@ test('upload validation rejects unsupported MIME types and oversized assets befo
 });
 
 test('job validation rejects arbitrary object keys and missing provider credentials', async () => {
-  await assert.rejects(createJob({provider:'kling-motion',sourceKey:'https://evil.test/file.mp4',imageKey:'studio/image/abc.jpg',prompt:'replace'}), error => error.code === 'INVALID_ASSET_KEY');
+  await assert.rejects(createJob({provider:'kling-motion',sourceKey:'https://evil.test/file.mp4',imageKey:'studio/image/abc.jpg',prompt:'replace',duration:5}), error => error.code === 'INVALID_ASSET_KEY');
   await assert.rejects(createJob({provider:'kling-motion',sourceKey:'studio/video/123.mp4',imageKey:'studio/image/123.jpg',prompt:'replace'}), error => error.code === 'PROVIDER_NOT_CONFIGURED');
 });
