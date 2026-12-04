@@ -1,0 +1,59 @@
+name: Test Hugging Face Space write permission
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-space-write:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test create permission using a temporary private Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+
+          token = os.environ.get("HF_TOKEN", "")
+          if not token:
+              print("FAIL: HF_TOKEN is missing from GitHub Actions.")
+              sys.exit(1)
+
+          # Create a temporary private Space to test repository/Space write access.
+          name = "ai-video-studio-permission-check-temp"
+          payload = json.dumps({
+              "name": name,
+              "private": True,
+              "sdk": "gradio",
+              "repoType": "space"
+          }).encode()
+
+          req = urllib.request.Request(
+              "https://huggingface.co/api/repos/create",
+              data=payload,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Content-Type": "application/json",
+                  "User-Agent": "ai-video-studio-space-permission-check"
+              },
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  result = json.loads(response.read().decode() or "{}")
+                  print("PASS: Token can create a Hugging Face Space.")
+                  print("Temporary Space:", result.get("url", "created successfully"))
+                  print("The test Space is private and contains no user media or model.")
+          except urllib.error.HTTPError as error:
+              detail = error.read().decode("utf-8", "replace")[:500]
+              print(f"FAIL: Space creation was rejected (HTTP {error.code}).")
+              print("Hugging Face response:", detail)
+              print("Check that this fine-grained token explicitly allows Space/repository write and create.")
+              sys.exit(1)
+          except Exception as error:
+              print("FAIL: Could not complete Space write test:", type(error).__name__)
+              sys.exit(1)
+          PY
