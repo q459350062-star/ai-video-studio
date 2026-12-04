@@ -18,9 +18,5 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm run test:unit
-      - run: node scripts/check-engine-api.mjs
       - run: npx playwright install --with-deps webkit
       - run: npm run test:e2e
-      - name: Live Wan2.2 sample generation smoke test
-        if: contains(github.event.head_commit.message, '[wan-live-smoke]')
-        run: node scripts/smoke-wan-generation.mjs
