@@ -17,6 +17,7 @@ export async function createKlingMotionControlTask({
   resolution = '1080p',
   characterOrientation = 'video',
   audio = 'original',
+  externalTaskId,
   fetchImpl = fetch
 }) {
   if (!apiKey) throw new ProviderError('PROVIDER_NOT_CONFIGURED', 'Kling API key is not configured', 503);
@@ -31,7 +32,8 @@ export async function createKlingMotionControlTask({
       { type: 'image', url: requireHttpsAssetUrl(imageUrl, 'imageUrl') },
       { type: 'video', url: requireHttpsAssetUrl(videoUrl, 'videoUrl') }
     ],
-    settings: { character_orientation: characterOrientation, resolution, audio }
+    settings: { character_orientation: characterOrientation, resolution, audio },
+    ...(externalTaskId ? { options:{ external_task_id:String(externalTaskId) } } : {})
   };
   const payload = await requestProviderJson(baseUrl(apiBaseUrl) + '/motion-control/kling-3.0', apiKey, {
     method: 'POST',
