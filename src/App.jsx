@@ -71,13 +71,14 @@ export default function App(){
  const selectVideo=file=>{
   if(!file)return;
   if(!file.type.startsWith('video/')){setError('请选择视频文件');return;}
+  if(file.size>100*1024*1024){setError('Kling Motion Control 原视频不能超过 100 MB');return;}
   setVideo({file,url:URL.createObjectURL(file)});setFaces([]);setChosen(0);setReplacement(null);setGenerationMessage('');setGenerationJob(null);setResultUrl('');setError('');
   setScanMessage('视频已上传，将从第 5 秒开始识别…');
  };
  const selectReplacement=file=>{
   if(!file)return;
-  if(!file.type.startsWith('image/')){setError('请选择 JPG、PNG 或 WebP 人物照片');return;}
-  if(file.size>20*1024*1024){setError('替换照片不能超过 20 MB');return;}
+  if(!['image/jpeg','image/png'].includes(file.type)){setError('Kling Motion Control 人物照片请使用 JPG 或 PNG 格式');return;}
+  if(file.size>10*1024*1024){setError('替换照片不能超过 10 MB');return;}
   setReplacement({file,url:URL.createObjectURL(file)});setGenerationMessage('');setError('');
  };
  const requestGeneration=async()=>{
@@ -227,9 +228,9 @@ export default function App(){
    {faces.length>0&&<div className="selected-summary"><CheckCircle2 size={15}/> 当前选择：人物 {chosen+1}，将替换此人物</div>}
   </section>
   <section className="step">
-   <div className="stephead"><b><i>3</i> 添加替换人物照片</b><small>JPG / PNG / WebP · 最大 20 MB</small></div>
+   <div className="stephead"><b><i>3</i> 添加替换人物照片</b><small>JPG / PNG · 最大 10 MB</small></div>
    {!replacement?<button className="photobox" disabled={!faces.length} onClick={()=>photoInput.current?.click()}><ImagePlus/><b>{faces.length?'点击上传替换人物照片':'请先完成第二步并选择目标人物'}</b><span>建议上传正脸、光线清晰的人物照片</span></button>:<div className="photochosen"><img src={replacement.url} alt="替换人物照片预览"/><div><b>{replacement.file.name}</b><small>已添加替换照片 · 将用于替换人物 {chosen+1}</small></div><button onClick={()=>photoInput.current?.click()}>更换照片</button></div>}
-   <input ref={photoInput} id="replacement-photo-input" hidden type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={e=>selectReplacement(e.target.files?.[0])}/>
+   <input ref={photoInput} id="replacement-photo-input" hidden type="file" accept="image/jpeg,image/png" onChange={e=>selectReplacement(e.target.files?.[0])}/>
    {replacement&&<button className="rescan" onClick={()=>{setReplacement(null);setGenerationMessage('');if(photoInput.current)photoInput.current.value='';}}>移除照片</button>}
    <p className="disclaimer">请使用你本人或已获得授权的人物照片。照片当前仅在本机预览，尚未上传至生成服务。</p>
   </section>
