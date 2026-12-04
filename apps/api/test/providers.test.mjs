@@ -13,13 +13,14 @@ test('Kling Motion Control builds documented motion-control request and queries 
     request = { url, options };
     return new Response(JSON.stringify({ code: 0, data: { id: 'kling-123', status: 'submitted' } }), { status: 200 });
   };
-  const created = await createKlingMotionControlTask({ apiKey: 'test-secret', imageUrl, videoUrl, fetchImpl });
+  const created = await createKlingMotionControlTask({ apiKey: 'test-secret', imageUrl, videoUrl, externalTaskId:'studio-job-001', fetchImpl });
   assert.equal(created.providerTaskId, 'kling-123');
   assert.equal(request.url, 'https://api-singapore.klingai.com/motion-control/kling-3.0');
   assert.equal(request.options.headers.authorization, 'Bearer test-secret');
   const body = JSON.parse(request.options.body);
   assert.deepEqual(body.contents.map(item => item.type), ['prompt', 'image', 'video']);
   assert.equal(body.settings.character_orientation, 'video');
+  assert.equal(body.options.external_task_id, 'studio-job-001');
 
   const queried = await getKlingMotionControlTask({
     apiKey: 'test-secret',
