@@ -1,3 +1,4 @@
+// One-time public-sample live generation smoke test; gated by [wan-live-smoke].
 import { Client, handle_file } from '@gradio/client';
 import {
   WAN_SPACE, WAN_SPACE_URL, findVideoEndpoint, findVideoUrl, buildWanPayload
@@ -34,7 +35,7 @@ try {
       sawStatus = true;
       const position = message.position ?? message.rank;
       console.log('[Wan2.2]', message.stage || message.status || '', message.message || '', position !== undefined ? 'position=' + position : '');
-      if (message.success === false || message.stage === 'error') {
+      if (message.success === false || message.stage === 'error' || message.status === 'error') {
         throw new Error(message.message || 'Wan2.2 returned an error status.');
       }
     }
