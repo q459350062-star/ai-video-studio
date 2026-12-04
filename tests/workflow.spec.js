@@ -5,7 +5,7 @@ test('mobile workflow renders and generation stays disabled until required input
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /换一个主角/ })).toBeVisible();
   await expect(page.locator('.stephead b').nth(0)).toContainText('上传原视频');
-  await expect(page.locator('.stephead b').nth(1)).toContainText('可选：本地识别人脸');
+  await expect(page.locator('.stephead b').nth(1)).toContainText('自动识别人脸并选择目标');
   await expect(page.locator('.stephead b').nth(2)).toContainText('上传替换照片');
   await expect(page.getByRole('button', { name: /Wan2.2 全身人物替换/ })).toHaveClass(/active/);
   await expect(page.getByRole('button', { name: /开始生成视频/ })).toBeDisabled();
