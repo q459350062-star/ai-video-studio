@@ -2,9 +2,6 @@ name: Test real Wan2.2 Animate MP4 generation
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/test-wan22-sample-generation.yml"
 
 permissions:
   contents: read
@@ -18,18 +15,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Verify FFmpeg and install Gradio client
+      - name: Install Gradio client and MP4 validator
         run: |
-          ffmpeg -version
-          ffprobe -version
-          python -m pip install --upgrade gradio_client huggingface_hub
+          python -m pip install --upgrade gradio_client huggingface_hub av
       - name: Generate a 2-second public sample (public demo assets; authenticate with repository secret)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
-          import json, os, subprocess
+          import json, os
           from pathlib import Path
+          import av
           from huggingface_hub import hf_hub_download
           from gradio_client import Client, handle_file
 
@@ -64,19 +60,27 @@ jobs:
               raise RuntimeError("The live API did not return a locally downloadable MP4 path: " + repr(first))
           dest = Path("wan22-public-sample.mp4")
           dest.write_bytes(output.read_bytes())
-          probe = subprocess.run(
-              ["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
-               "-show_entries", "stream=codec_type,codec_name,width,height", "-of", "json", str(dest)],
-              check=True, capture_output=True, text=True,
-          )
-          metadata = json.loads(probe.stdout)
-          streams = metadata.get("streams", [])
+          container = av.open(str(dest))
+          streams = []
+          for stream in container.streams:
+              item = {
+                  "codec_type": stream.type,
+                  "codec_name": stream.codec_context.name,
+              }
+              if stream.type == "video":
+                  item.update({"width": stream.codec_context.width, "height": stream.codec_context.height})
+              streams.append(item)
+          duration = float(container.duration or 0) / av.time_base
           if not any(s.get("codec_type") == "video" for s in streams):
               raise RuntimeError("Output has no video stream.")
-          duration = float(metadata.get("format", {}).get("duration", 0))
           if duration <= 0:
               raise RuntimeError("Output duration is zero.")
-          print("REAL MP4 GENERATED AND FFPROBE VERIFIED")
+          first_frame = next(container.decode(video=0), None)
+          if first_frame is None:
+              raise RuntimeError("Output video stream could not decode a frame.")
+          metadata = {"format": container.format.name, "duration_seconds": duration, "streams": streams}
+          container.close()
+          print("REAL MP4 GENERATED AND PYAV-VERIFIED")
           print(json.dumps(metadata, ensure_ascii=False, indent=2))
           print("Output size:", dest.stat().st_size)
           PY
