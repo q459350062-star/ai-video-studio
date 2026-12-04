@@ -6,7 +6,7 @@ export function getPool() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
   if (!pool) pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false },
+    ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true },
     max: Number(process.env.PG_POOL_SIZE || 5),
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 8000
