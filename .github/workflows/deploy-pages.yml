@@ -51,6 +51,7 @@ jobs:
           python - <<'PY'
           import os
           import re
+          import hashlib
           import urllib.request
           from urllib.parse import urljoin
 
@@ -74,5 +75,10 @@ jobs:
               raise RuntimeError("No CSS bundle found in published HTML")
           for asset in assets:
               get(urljoin(page, asset))
-          print(f"PASS: published HTML and {len(assets)} asset(s) are reachable")
+          model = get(urljoin(page, "models/blaze_face_short_range.tflite"))
+          expected_sha256 = "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f"
+          actual_sha256 = hashlib.sha256(model).hexdigest()
+          if len(model) != 229746 or actual_sha256 != expected_sha256:
+              raise RuntimeError(f"Published face model mismatch: {len(model)} bytes, SHA-256 {actual_sha256}")
+          print(f"PASS: published HTML, {len(assets)} asset(s), and verified 229746-byte face model")
           PY
