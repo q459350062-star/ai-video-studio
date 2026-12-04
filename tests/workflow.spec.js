@@ -9,7 +9,7 @@ test('mobile face scanner only shows video upload and face selection', async ({ 
   await expect(page.getByText(/不上传云端/)).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
   await expect(page.getByText('生成替换视频')).toBeVisible();
-  await expect(page.getByRole('button', { name: /检查素材并生成视频/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /生成视频/ })).toBeDisabled();
   await expect(page.locator('#replacement-photo-input')).toHaveAttribute('accept', /image/);
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
