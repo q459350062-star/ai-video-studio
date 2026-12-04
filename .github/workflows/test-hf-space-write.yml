@@ -2,6 +2,9 @@ name: Test Hugging Face Space write permission
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/test-hf-space-write.yml"
 
 permissions:
   contents: read
@@ -22,7 +25,6 @@ jobs:
               print("FAIL: HF_TOKEN is missing from GitHub Actions.")
               sys.exit(1)
 
-          # Create a temporary private Space to test repository/Space write access.
           name = "ai-video-studio-permission-check-temp"
           payload = json.dumps({
               "name": name,
