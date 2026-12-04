@@ -124,8 +124,8 @@ export default function App(){
   finally{setGenerating(false);}
  };
  return <main className="app">
-  <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>简单 · 直接 · 一键创作</small></div><span className="quality">AI FACE SWAP</span></header>
-  <section className="intro"><span>AI VIDEO STUDIO</span><h1>换一个主角，<em>保留原来的动作。</em></h1><p>上传原视频和人物照片，自动识别人脸，直接提交云端 AI 生成。</p></section>
+  <header><div className="brandmark">✦</div><div className="brandname">AI VIDEO STUDIO<small>简单 · 直接 · 一键创作</small></div><span className="quality">AI VIDEO STUDIO</span></header>
+  <section className="intro"><span>AI VIDEO STUDIO</span><h1>换一个主角，<em>保留原来的动作。</em></h1><p>上传原视频和人物照片，选择整身角色替换或人脸替换，提交云端 AI 生成。</p></section>
   <section className="engine-library">
    <div className="engine-library-head"><div><span>FREE AI ENGINES</span><h2>免费 AI 引擎中心</h2><p>按任务选择模型。标注“待接入”的引擎目前提供模型入口，不会伪装成已连通的生成服务。</p></div><span className="free-pill">免费优先</span></div>
    <div className="engine-cards">
@@ -138,7 +138,7 @@ export default function App(){
    <div className="engine-library-note">提示：只有通过真实 API 提交、取得生成文件并完成播放/分辨率检查的模型，才会标记为“已接入”。免费额度不代表无限量或持续可用。</div>
   </section>
   <section className="step"><div className="stephead"><b><i>1</i> 上传原视频</b><small>MP4 / MOV</small></div>
-   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择原视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline preload="metadata" onLoadedMetadata={()=>scan()}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setPhoto(null);setResult(null);setScanMessage('上传视频后自动识别人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
+   {!video?<button className="uploadbox" onClick={()=>videoInput.current?.click()}><Upload/><b>点击上传视频</b><span>从 iPhone 相册选择原视频</span></button>:<div className="media"><video ref={videoEl} src={video.url} controls playsInline preload="metadata" onLoadedMetadata={()=>{if(engine==='face')scan();}}/><div className="mediafoot"><span>{video.file.name}</span><button onClick={()=>{setVideo(null);setFaces([]);setPhoto(null);setResult(null);setScanMessage('上传视频后自动识别人脸');if(videoInput.current)videoInput.current.value='';}}>更换视频</button></div></div>}
    <input ref={videoInput} hidden type="file" accept="video/mp4,video/quicktime,video/*" onChange={e=>selectVideo(e.target.files?.[0])}/>
   </section>
   <section className="step"><div className="stephead"><b><i>2</i> {engine==='wan'?'可选：本地识别人脸':'自动识别人脸'}</b><small>{faces.length?faces.length+' 个候选':''}</small></div>
@@ -154,7 +154,7 @@ export default function App(){
    <div className="stephead"><b><i>4</i> 选择 AI 引擎</b><small>按生成目标选择</small></div>
    <div className="engine-picker-options">
     <button type="button" className={engine==='wan'?'active':''} onClick={()=>{setEngine('wan');setResult(null);setError('');}}>Wan2.2 全身人物替换</button>
-    <button type="button" className={engine==='face'?'active':''} onClick={()=>{setEngine('face');setResult(null);setError('');}}>FaceSwapAll 人脸替换</button>
+    <button type="button" className={engine==='face'?'active':''} onClick={()=>{setEngine('face');setResult(null);setError('');if(video&&videoEl.current?.readyState>=1)scan();}}>FaceSwapAll 人脸替换</button>
    </div>
    <p className="engine-picker-note">{engine==='wan'?'Wan2.2 使用原视频动作和参考人物照片进行角色替换；免费 Space 目前提供 Low Res / Medium Res，默认处理前 2 秒，不是 1080P。':'FaceSwapAll 只替换视频中的脸部；需要先完成人脸识别并选择目标脸。'}</p>
   </section>
