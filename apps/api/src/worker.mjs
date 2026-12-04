@@ -1,0 +1,73 @@
+import { randomUUID } from 'node:crypto';
+import { getPool, ensureSchema, closePool } from './db.mjs';
+import { createDownloadUrl, saveRemoteResult } from './storage.mjs';
+import { createKlingMotionControlTask, getKlingMotionControlTask } from './providers/kling.mjs';
+import { createSeedanceReferenceTask, getSeedanceTask } from './providers/seedance.mjs';
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const terminal = new Set(['succeeded','failed','cancelled']);
+const normalized = value => ({ submitted:'submitted',queued:'submitted',processing:'processing',running:'processing',succeeded:'succeeded',completed:'succeeded',failed:'failed',cancelled:'cancelled' })[String(value || '').toLowerCase()] || 'processing';
+
+async function claimJob() {
+  const db = getPool();
+  const result = await db.query(`
+    WITH candidate AS (
+      SELECT id FROM studio_jobs
+      WHERE status='queued' OR (status IN ('submitted','processing') AND updated_at < NOW() - INTERVAL '15 seconds')
+      ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
+    )
+    UPDATE studio_jobs j SET status=CASE WHEN j.provider_task_id IS NULL THEN 'submitting' ELSE j.status END,
+      locked_at=NOW(), attempts=j.attempts+1, updated_at=NOW()
+    FROM candidate WHERE j.id=candidate.id
+    RETURNING j.*
+  `);
+  return result.rows[0] || null;
+}
+
+async function process(job) {
+  const db = getPool();
+  try {
+    if (!job.provider_task_id) {
+      const videoUrl = await createDownloadUrl(job.source_key);
+      const imageUrl = await createDownloadUrl(job.image_key);
+      const result = job.provider === 'kling-motion'
+        ? await createKlingMotionControlTask({ videoUrl, imageUrl, prompt:job.prompt, resolution:job.options.resolution, characterOrientation:job.options.characterOrientation, audio:job.options.audio })
+        : await createSeedanceReferenceTask({ videoUrl, imageUrl, prompt:job.prompt, model:job.options.model });
+      await db.query('UPDATE studio_jobs SET provider_task_id=$2,status=$3,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,result.providerTaskId,normalized(result.status)]);
+      return;
+    }
+    const status = job.provider === 'kling-motion'
+      ? await getKlingMotionControlTask({ taskId:job.provider_task_id })
+      : await getSeedanceTask({ taskId:job.provider_task_id });
+    const state = normalized(status.status);
+    if (state === 'succeeded') {
+      if (!status.videoUrl) throw new Error('Provider marked the task successful but returned no video URL');
+      const key = 'studio/results/' + randomUUID() + '.mp4';
+      await saveRemoteResult(status.videoUrl,key);
+      await db.query('UPDATE studio_jobs SET status=$2,output_key=$3,error_code=NULL,error_message=NULL,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,'succeeded',key]);
+    } else if (terminal.has(state)) {
+      await db.query('UPDATE studio_jobs SET status=$2,error_code=$3,error_message=$4,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,state,'PROVIDER_TASK_FAILED',String(status.message || 'Provider task failed').slice(0,1000)]);
+    } else {
+      await db.query('UPDATE studio_jobs SET status=$2,updated_at=NOW(),locked_at=NULL WHERE id=$1', [job.id,state]);
+    }
+  } catch (error) {
+    const failed = job.attempts >= 3;
+    await db.query('UPDATE studio_jobs SET status=$2,error_code=$3,error_message=$4,updated_at=NOW(),locked_at=NULL WHERE id=$1', [
+      job.id, failed ? 'failed' : (job.provider_task_id ? 'processing' : 'queued'),
+      error.code || 'WORKER_ERROR', String(error.message || error).slice(0,1000)
+    ]);
+    process.stderr.write('Job ' + job.id + ': ' + String(error.message || error) + '\n');
+  }
+}
+
+async function main() {
+  await ensureSchema();
+  process.stdout.write('AI Video Studio worker started\n');
+  while (true) {
+    const job = await claimJob();
+    if (job) await process(job);
+    else await sleep(3000);
+  }
+}
+main().catch(error => { process.stderr.write(String(error.stack || error) + '\n'); process.exitCode=1; }).finally(async () => { if (process.exitCode) await closePool(); });
+process.on('SIGTERM', async () => { await closePool(); process.exit(0); });
