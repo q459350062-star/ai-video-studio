@@ -1,0 +1,38 @@
+name: Inspect Wan2.2 Animate public Gradio API
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-wan22-api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Inspect live public API without submitting media
+        run: |
+          python -m pip install --upgrade gradio_client
+          python - <<'PY'
+          import json
+          from gradio_client import Client
+
+          space = "alexnasa/Wan2.2-Animate-ZEROGPU"
+          client = Client(space, verbose=False)
+          schema = client.view_api(return_format="dict")
+          print("SPACE:", space)
+          print("NAMED_ENDPOINTS:")
+          print(json.dumps(schema.get("named_endpoints", {}), ensure_ascii=False, indent=2, default=str))
+          print("UNNAMED_ENDPOINTS:")
+          print(json.dumps(schema.get("unnamed_endpoints", {}), ensure_ascii=False, indent=2, default=str))
+          if not schema.get("named_endpoints") and not schema.get("unnamed_endpoints"):
+              raise SystemExit("No callable public endpoints were exposed.")
+          PY
