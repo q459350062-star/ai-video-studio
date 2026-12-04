@@ -81,6 +81,7 @@ For direct browser uploads, configure bucket CORS to allow the website origins i
 ## Limits and safety
 
 - Video: MP4/MOV, max 100 MB; Kling requires 3–30 seconds.
+- The selected face's approximate normalized position and sample timestamp are included in the prompt. Kling Motion Control does not expose a hard subject-ID selector, so multi-person videos are not guaranteed to replace only the selected person; isolate/crop the target person before upload for the most reliable result.
 - Reference image: JPG/PNG for Kling, max 10 MB.
 - Uploads are checked against declared content type and media signatures before job creation.
 - Result downloads are limited to 300 MB and restricted to known provider HTTPS host suffixes.
