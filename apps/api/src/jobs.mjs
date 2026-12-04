@@ -26,7 +26,7 @@ export async function createJob(input) {
   if (!['kling-motion','seedance'].includes(provider)) throw Object.assign(new Error('Unsupported provider'), { status:400, code:'INVALID_PROVIDER' });
   for (const [key, kind] of [['sourceKey','video'],['imageKey','image']]) {
     const value = input?.[key];
-    if (typeof value !== 'string' || !new RegExp('^studio/' + kind + '/[a-f0-9-]+\\.(mp4|mov|jpg|png|webp)$').test(value)) {
+    if (typeof value !== 'string' || !new RegExp(kind === 'video' ? '^studio/video/[a-f0-9-]+\\.(mp4|mov)$' : '^studio/image/[a-f0-9-]+\\.(jpg|png|webp)$').test(value)) {
       throw Object.assign(new Error('Invalid ' + key), { status:400, code:'INVALID_ASSET_KEY' });
     }
   }
