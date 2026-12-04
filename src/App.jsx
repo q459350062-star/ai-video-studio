@@ -84,7 +84,7 @@ export default function App(){
  const requestGeneration=async()=>{
   if(!video||!faces.length||!faces[chosen]||!replacement||scanning)return;
   if(selectedEngine==='seedance'){setGenerationMessage('当前流程涉及真实人物参考素材。Seedance 2.0/2.5 不支持直接提交含真实人脸的参考图/视频；官方授权肖像资产流程尚未接入，因此已阻止提交。');return;}
-  const apiBase=(import.meta.env.VITE_API_BASE_URL||'').replace(/\\/$/,'');
+  const apiBase=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
   if(!apiBase){setGenerationMessage('后端 API 尚未部署或未设置 VITE_API_BASE_URL。前端不会伪造生成进度。');return;}
   if(!consent){setGenerationMessage('请先确认你拥有原视频和替换人物肖像的使用授权。');return;}
   setGenerationMessage('正在连接视频生成服务…');setGenerationJob(null);setResultUrl('');
