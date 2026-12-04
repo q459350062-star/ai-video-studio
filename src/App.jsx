@@ -196,7 +196,7 @@ export default function App(){
    <p className="disclaimer">请使用你本人或已获得授权的人物照片。照片当前仅在本机预览，尚未上传至生成服务。</p>
   </section>
   <section className="step">
-   <div className="stephead"><b><i>4</i> 生成替换视频</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
+   <div className="stephead"><b><i>4</i> 导出免费制作素材</b><small>{video&&faces.length&&replacement?'素材已准备':'等待前三步完成'}</small></div>
    <div className="enginehint"><AlertTriangle size={15}/><span>当前采用零成本本地模式：视频、人脸检测和照片预览都在 iPhone 浏览器中处理，不需要服务器或 API Key。此模式可以导出制作素材包，但不能在本网站内完成 AI 换脸视频生成。Kling / Seedance 云端生成通常需要付费额度。</span></div>
    <button className="generate" disabled={!video||!faces.length||!replacement||scanning} onClick={exportFreePackage}><Clapperboard size={17}/> 导出免费制作素材包</button>
    <p className="disclaimer">导出的 JSON 包含人脸截图和替换照片，请妥善保管。原视频不会上传。素材包不是成片，也不会伪造生成进度。</p>
