@@ -71,15 +71,15 @@ export function findVideoUrl(value, baseUrl) {
 export function buildFaceSwapPayload(spec, { video, photo, targetFace = 1, handleFile }) {
   return (spec?.parameters || []).map(p => {
     const d = parameterDescription(p);
-    if (/video/.test(d)) return handleFile(video.file);
-    if (/image/.test(d)) return handleFile(photo.file);
-    if (/number|slider|integer/.test(d)) {
-      return /destination|target/.test((p?.label || '').toLowerCase()) ? Number(targetFace) || 1 : (p.parameter_default ?? 1);
-    }
     if (/checkbox/.test(d)) {
       const label = (p?.label || '').toLowerCase();
       if (label.includes('add audio from original video') || label.includes('delete video_frames')) return true;
       return p.parameter_default ?? false;
+    }
+    if (/video/.test(d)) return handleFile(video.file);
+    if (/image/.test(d)) return handleFile(photo.file);
+    if (/number|slider|integer/.test(d)) {
+      return /destination|target/.test((p?.label || '').toLowerCase()) ? Number(targetFace) || 1 : (p.parameter_default ?? 1);
     }
     if (p?.parameter_default !== undefined) return p.parameter_default;
     throw new Error('引擎接口包含暂不支持的输入项：' + (p?.label || p?.component || '未知参数'));
