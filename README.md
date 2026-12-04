@@ -49,7 +49,7 @@ An isolated Node.js API package exists at `apps/api` with:
 - Server-side request adapters for Kling Motion Control 3.0 and BytePlus ModelArk Seedance reference-to-video, including async task query/response normalization.
 - Mocked contract tests for provider request bodies, task queries, missing credentials, HTTPS-only media URLs, and task ID validation.
 
-Run locally with `cd apps/api && npm start`. The provider adapters are not yet exposed as public generation routes. Authentication, signed media uploads/object storage, persistent project/job records, queue workers, result download/storage, and real account validation remain to be implemented. The UI lets you select either engine but will not claim to submit a task until this pipeline is deployed. See [provider setup and limitations](docs/PROVIDERS.md). Root CI runs API and provider contract tests alongside face utility tests.
+Run locally with `cd apps/api && npm start`. The API now includes password-authenticated upload and job endpoints, PostgreSQL-backed queue records, an S3-compatible object-storage adapter, and a worker that submits/polls Kling tasks and stores completed videos. The UI is wired to this API when `VITE_API_BASE_URL` is configured. The new API service, database, private object bucket, server secrets, and provider credentials still need deployment/configuration before real jobs can run. Seedance real-person replacement is deliberately blocked until the provider's authorized portrait-asset workflow is implemented. See [API deployment instructions](apps/api/README.md) and [provider setup and limitations](docs/PROVIDERS.md). Root CI runs API and provider contract tests alongside face utility tests.
 
 ## 四步人物替换工作流
 1. 上传原视频并在本机浏览器中扫描人脸。
