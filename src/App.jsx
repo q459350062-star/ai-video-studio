@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {FaceDetector,FilesetResolver} from '@mediapipe/tasks-vision';
 import {Upload,UserRound,LoaderCircle,RefreshCw,CheckCircle2} from 'lucide-react';
+import {clusterDetections,formatFaceTime} from './face-utils.js';
 
 let detectorTask;
 const MODEL_SHA256='b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f';
@@ -111,10 +112,7 @@ export default function App(){
     }
     setScanMessage('正在识别视频画面… '+Math.round((i+1)/samples*100)+'%');
    }
-   found.sort((a,b)=>b.score*b.area-a.score*a.area);
-   const unique=[];
-   for(const face of found){if(!unique.some(item=>Math.hypot(item.cx-face.cx,item.cy-face.cy)<.16))unique.push(face);if(unique.length>=12)break;}
-   unique.sort((a,b)=>a.time-b.time);setFaces(unique);setChosen(0);
+   const unique=clusterDetections(found);setFaces(unique);setChosen(0);
    setScanMessage(unique.length?'识别完成，共找到 '+unique.length+' 个不同位置的人脸':'没有识别到清晰人脸，请换一段人物正面清晰的视频');
   }catch(e){setError('人脸识别失败（'+stage+'）：'+errorDetail(e));setScanMessage('识别失败，可以点击重新识别');}
   finally{
@@ -134,7 +132,7 @@ export default function App(){
   <section className="step">
    <div className="stephead"><b><i>2</i> 识别人脸并选择</b><small>{faces.length?faces.length+' 个候选':''}</small></div>
    <div className="scanstate">{scanning?<><LoaderCircle className="spin"/>{scanMessage}</>:<><UserRound/>{scanMessage}</>}</div>
-   {faces.length>0&&<div className="facegrid">{faces.map((face,i)=><button key={i} className={'face '+(chosen===i?'selected':'')} onClick={()=>setChosen(i)}><img src={face.url} alt={'人脸候选 '+(i+1)}/><span>{chosen===i?'✓ 已选择':'人物 '+(i+1)}</span><small className="face-time">{Math.floor(face.time/60)}:{String(Math.floor(face.time%60)).padStart(2,'0')}</small></button>)}</div>}
+   {faces.length>0&&<div className="facegrid">{faces.map((face,i)=><button key={i} className={'face '+(chosen===i?'selected':'')} onClick={()=>setChosen(i)}><img src={face.url} alt={'人脸候选 '+(i+1)}/><span>{chosen===i?'✓ 已选择':'人物 '+(i+1)}</span><small className="face-time">{formatFaceTime(face.time)}</small></button>)}</div>}
    {video&&!scanning&&<button className="rescan" onClick={scan}><RefreshCw size={14}/> 重新识别</button>}
    {error&&<div className="error">{error}</div>}
    {faces.length>0&&<div className="selected-summary"><CheckCircle2 size={15}/> 当前选择：人物 {chosen+1}</div>}
