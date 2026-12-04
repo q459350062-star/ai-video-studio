@@ -62,5 +62,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  process.stdout.write(`AI Video Studio API listening on ${host}:${port}\\n`);
+  process.stdout.write(`AI Video Studio API listening on ${host}:${port}\n`);
 });
