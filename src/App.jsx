@@ -46,18 +46,12 @@ async function detector(){
     catch(error){visionError=errorDetail(error);}
    }
    if(!vision)throw new Error('识别运行组件加载失败：'+(visionError||'两个 CDN 均不可用'));
-   const modelUrls=[
-    'https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite',
-    'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
-   ];
-   const failures=[];
-   for(const url of modelUrls){
-    try{
-     const modelAssetBuffer=await loadFaceModel(url);
-     return await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.45});
-    }catch(error){failures.push(new URL(url).hostname+'：'+errorDetail(error));}
-   }
-   throw new Error('两个模型源均未能加载。'+failures.join('；'));
+   const modelUrl=`${import.meta.env.BASE_URL}models/blaze_face_short_range.tflite`;
+   const modelAssetBuffer=await loadFaceModel(modelUrl);
+   const digest=await crypto.subtle.digest('SHA-256',modelAssetBuffer);
+   const modelHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+   if(modelHash!=='b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f')throw new Error('本地人脸模型完整性校验失败：SHA-256 不匹配');
+   return await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.45});
   })();
  }
  try{return await detectorTask;}catch(error){detectorTask=null;throw error;}
