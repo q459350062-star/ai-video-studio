@@ -9,7 +9,7 @@ test('mobile face scanner only shows video upload and face selection', async ({ 
   await expect(page.getByText(/不上传云端/)).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
   await expect(page.getByText('生成替换视频')).toBeVisible();
-  await expect(page.getByRole('button', { name: /生成视频/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /使用所选引擎生成/ })).toBeDisabled();
   await expect(page.locator('#replacement-photo-input')).toHaveAttribute('accept', /image/);
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -22,10 +22,18 @@ test('four-step workflow shows replacement photo and generation gates', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByText('上传原视频')).toBeVisible();
-  await expect(page.getByText('识别人脸并选择目标人物')).toBeVisible();
+  await expect(page.getByText('识别人脸并选择')).toBeVisible();
   await expect(page.getByText('添加替换人物照片')).toBeVisible();
   await expect(page.getByText('生成替换视频')).toBeVisible();
-  await expect(page.getByText(/生成引擎尚未连接/)).toBeVisible();
+  await expect(page.getByText(/后端请求适配器已开发并加入自动化模拟测试/)).toBeVisible();
+  const kling = page.getByRole('button', { name: /Kling Motion Control/ });
+  const seedance = page.getByRole('button', { name: /Seedance/ });
+  await expect(kling).toHaveAttribute('aria-pressed', 'true');
+  await seedance.click();
+  await expect(seedance).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Seedance 2.0\/2.5 官方文档限制/)).toBeVisible();
+  await kling.click();
+  await expect(kling).toHaveAttribute('aria-pressed', 'true');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth
