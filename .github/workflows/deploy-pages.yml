@@ -75,10 +75,21 @@ jobs:
               raise RuntimeError("No CSS bundle found in published HTML")
           for asset in assets:
               get(urljoin(page, asset))
+          wasm_assets = {
+              "vision_wasm_internal.js": "4a97e2520ba506c680ecd6ba6acfb146888afa0e2746d57f205352bc6ebb82eb",
+              "vision_wasm_internal.wasm": "f00ec4731faa23b3e714d00e88d4d10e2df5c0a427d3a2b4ae6e3526fdd14ef7",
+              "vision_wasm_nosimd_internal.js": "927def7b465c51b86e4b3060f93646aca4e27121f4b8fc0483786e407ea9cf1f",
+              "vision_wasm_nosimd_internal.wasm": "3821ea9b1f7fb8c549ef2a064ef5c85750bf375c545a49fd6eea0df44a95f1f4",
+          }
+          for name, expected in wasm_assets.items():
+              body = get(urljoin(page, "mediapipe/wasm/" + name))
+              actual = hashlib.sha256(body).hexdigest()
+              if actual != expected:
+                  raise RuntimeError(f"Published MediaPipe asset mismatch: {name}, SHA-256 {actual}")
           model = get(urljoin(page, "models/blaze_face_short_range.tflite"))
           expected_sha256 = "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f"
           actual_sha256 = hashlib.sha256(model).hexdigest()
           if len(model) != 229746 or actual_sha256 != expected_sha256:
               raise RuntimeError(f"Published face model mismatch: {len(model)} bytes, SHA-256 {actual_sha256}")
-          print(f"PASS: published HTML, {len(assets)} asset(s), and verified 229746-byte face model")
+          print(f"PASS: published HTML, {len(assets)} app asset(s), 4 verified MediaPipe WASM files, and face model")
           PY
