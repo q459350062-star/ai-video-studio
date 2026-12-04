@@ -80,7 +80,7 @@ The primary Space's current source confirms:
 - Low Res renders 360×640 portrait or 640×360 landscape; Medium Res is 480×832 or 832×480.
 - The UI has an Advanced Masking dialog using SAM2 point prompts. Include points mark the target; Exclude points mark areas/persons to keep out of the mask.
 - It extracts the source audio and remuxes it into the final MP4 with AAC when audio exists.
-- It downloads model weights at startup (including the 14B Animate checkpoint) and has large/xlarge ZeroGPU functions. Its 2-second Low Res display estimate is about 110 GPU seconds before accounting for hardware size/quota multipliers. Do not promise that every user can run it within their remaining daily quota.
+- It downloads model weights at startup (including the 14B Animate checkpoint) and has large/xlarge ZeroGPU functions. Its 2-second Low Res UI estimate is about 110 GPU seconds. The function requests a 55-second GPU duration with xlarge hardware; the exact quota multiplier/accounting is controlled by Hugging Face. Do not promise that every user can run it within their remaining daily quota.
 - The Space is currently marked "Running on Zero" on its HF source page, but that does not guarantee a generation will complete.
 
 Alternative quality/access:
